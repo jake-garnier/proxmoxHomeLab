@@ -7,6 +7,10 @@
   become: true
   gather_facts: true
 
+  vars_files:
+    - ../group_vars/all.yml
+    - ../group_vars/docker_hosts.yml
+
   vars:
     app_repo: "https://github.com/{{ github_repo }}.git"
     app_branch: "main"

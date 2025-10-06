@@ -6,6 +6,10 @@
   become: true
   gather_facts: true
 
+  vars_files:
+    - ../group_vars/all.yml
+    - ../group_vars/docker_hosts.yml
+
   tasks:
     - name: Update apt cache
       ansible.builtin.apt:
