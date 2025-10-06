@@ -61,21 +61,24 @@ terraform output vm_ip_addresses
 ansible all -m ping
 
 # Initial VM setup (run in order)
-ansible-playbook playbooks/01-initial-setup.yml      # Security, firewall, directories
-ansible-playbook playbooks/02-install-docker.yml     # Docker installation
-ansible-playbook playbooks/03-setup-github-runner.yml # GitHub runner setup (requires token)
+ansible-playbook playbooks/vm-01-initial-setup.yml      # Security, firewall, directories
+ansible-playbook playbooks/vm-02-install-docker.yml     # Docker installation
+ansible-playbook playbooks/vm-03-setup-github-runner.yml # GitHub runner setup (requires token)
+
+# Add additional runners to same VM
+ansible-playbook playbooks/vm-add-github-runner.yml     # Add runner for another repo
 
 # Maintenance
-ansible-playbook playbooks/99-maintenance.yml        # System updates, cleanup
+ansible-playbook playbooks/vm-99-maintenance.yml        # System updates, cleanup
 
 # Run playbook on specific host
-ansible-playbook -l docker-host-1 playbooks/01-initial-setup.yml
+ansible-playbook -l docker-host-1 playbooks/vm-01-initial-setup.yml
 
 # Dry run (check mode)
-ansible-playbook --check playbooks/01-initial-setup.yml
+ansible-playbook --check playbooks/vm-01-initial-setup.yml
 
 # Verbose debugging
-ansible-playbook -vvv playbooks/02-install-docker.yml
+ansible-playbook -vvv playbooks/vm-02-install-docker.yml
 
 # Ad-hoc commands
 ansible docker_hosts -m command -a "docker ps"

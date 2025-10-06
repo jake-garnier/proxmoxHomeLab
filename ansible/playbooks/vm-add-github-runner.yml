@@ -1,0 +1,105 @@
+---
+# Add Additional GitHub Actions Self-Hosted Runner
+# This adds a second (or third, etc.) runner to the same VM
+# Each runner needs its own directory and registration
+
+- name: Add Additional GitHub Actions Runner
+  hosts: docker_hosts
+  become: true
+  gather_facts: true
+
+  vars_files:
+    - ../group_vars/all.yml
+    - ../group_vars/docker_hosts.yml
+
+  vars_prompt:
+    - name: github_runner_token
+      prompt: "Enter GitHub Runner Registration Token"
+      private: yes
+    - name: github_repo_name
+      prompt: "Enter GitHub Repository (format: username/repo)"
+      private: no
+    - name: runner_name
+      prompt: "Enter Runner Name (e.g., flask-runner-1)"
+      private: no
+
+  vars:
+    runner_version: "2.311.0"
+    runner_arch: "linux-x64"
+    runner_user: "{{ ansible_user }}"
+    runner_home: "/home/{{ runner_user }}/actions-runner-{{ runner_name }}"
+    runner_labels: "self-hosted,linux,x64,docker"
+
+  tasks:
+    - name: Check if runner directory already exists
+      ansible.builtin.stat:
+        path: "{{ runner_home }}"
+      register: runner_dir_exists
+
+    - name: Create runner directory
+      ansible.builtin.file:
+        path: "{{ runner_home }}"
+        state: directory
+        owner: "{{ runner_user }}"
+        group: "{{ runner_user }}"
+        mode: '0755'
+
+    - name: Download GitHub Actions Runner
+      ansible.builtin.get_url:
+        url: "https://github.com/actions/runner/releases/download/v{{ runner_version }}/actions-runner-{{ runner_arch }}-{{ runner_version }}.tar.gz"
+        dest: "/tmp/actions-runner-{{ runner_arch }}-{{ runner_version }}.tar.gz"
+        mode: '0644'
+      when: not runner_dir_exists.stat.exists
+
+    - name: Extract runner archive
+      ansible.builtin.unarchive:
+        src: "/tmp/actions-runner-{{ runner_arch }}-{{ runner_version }}.tar.gz"
+        dest: "{{ runner_home }}"
+        remote_src: yes
+        owner: "{{ runner_user }}"
+        group: "{{ runner_user }}"
+      when: not runner_dir_exists.stat.exists
+
+    - name: Configure the runner
+      ansible.builtin.command:
+        cmd: "{{ runner_home }}/config.sh --url https://github.com/{{ github_repo_name }} --token {{ github_runner_token }} --name {{ runner_name }} --labels {{ runner_labels }} --work {{ runner_home }}/_work --unattended"
+        chdir: "{{ runner_home }}"
+      become: true
+      become_user: "{{ runner_user }}"
+      when: not runner_dir_exists.stat.exists
+
+    - name: Install runner as systemd service
+      ansible.builtin.command:
+        cmd: "{{ runner_home }}/svc.sh install {{ runner_user }}"
+        chdir: "{{ runner_home }}"
+      when: not runner_dir_exists.stat.exists
+
+    - name: Start runner service
+      ansible.builtin.command:
+        cmd: "{{ runner_home }}/svc.sh start"
+        chdir: "{{ runner_home }}"
+      when: not runner_dir_exists.stat.exists
+
+    - name: Verify runner status
+      ansible.builtin.command:
+        cmd: "{{ runner_home }}/svc.sh status"
+        chdir: "{{ runner_home }}"
+      register: runner_status
+      changed_when: false
+
+    - name: Display runner status
+      ansible.builtin.debug:
+        msg: "{{ runner_status.stdout }}"
+
+  post_tasks:
+    - name: Runner installation complete
+      ansible.builtin.debug:
+        msg: |
+          GitHub Actions runner has been installed and started!
+
+          Runner name: {{ runner_name }}
+          Runner directory: {{ runner_home }}
+          Repository: {{ github_repo_name }}
+
+          The runner should now appear in your GitHub repository settings:
+          https://github.com/{{ github_repo_name }}/settings/actions/runners
