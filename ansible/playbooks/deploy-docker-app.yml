@@ -1,0 +1,182 @@
+---
+# Generic Docker Application Deployment Playbook
+# This is a reusable blueprint for deploying any Docker app
+#
+# Usage:
+#   ansible-playbook playbooks/deploy-docker-app.yml -e "app_group=flask_apps"
+#   ansible-playbook playbooks/deploy-docker-app.yml -e "app_group=node_apps"
+#   ansible-playbook playbooks/deploy-docker-app.yml -e "app_group=django_apps"
+
+- name: Deploy Docker Application
+  hosts: "{{ app_group | default('flask_apps') }}"
+  become: true
+  gather_facts: true
+
+  vars:
+    app_repo: "https://github.com/{{ github_repo }}.git"
+    app_branch: "{{ deploy_branch | default('main') }}"
+    use_env_template: "{{ env_template | default(true) }}"
+
+  tasks:
+    - name: Display deployment info
+      ansible.builtin.debug:
+        msg: |
+          Deploying application:
+          - Name: {{ app_name }}
+          - Port: {{ app_port }}
+          - Directory: {{ app_directory }}
+          - Repository: {{ app_repo }}
+          - Branch: {{ app_branch }}
+
+    - name: Ensure app directory exists
+      ansible.builtin.file:
+        path: "{{ app_directory }}"
+        state: directory
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+        mode: '0755'
+
+    - name: Check if repository exists
+      ansible.builtin.stat:
+        path: "{{ app_directory }}/.git"
+      register: git_repo
+
+    - name: Clone application repository
+      ansible.builtin.git:
+        repo: "{{ app_repo }}"
+        dest: "{{ app_directory }}"
+        version: "{{ app_branch }}"
+        force: yes
+      become_user: "{{ ansible_user }}"
+      when: not git_repo.stat.exists
+
+    - name: Pull latest changes
+      ansible.builtin.git:
+        repo: "{{ app_repo }}"
+        dest: "{{ app_directory }}"
+        version: "{{ app_branch }}"
+        force: yes
+      become_user: "{{ ansible_user }}"
+      when: git_repo.stat.exists
+
+    - name: Create .env file from template
+      ansible.builtin.template:
+        src: "../templates/{{ env_template_file | default('generic_app.env.j2') }}"
+        dest: "{{ app_directory }}/.env"
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+        mode: '0600'
+      when: use_env_template | bool
+
+    - name: Check for docker-compose.yml
+      ansible.builtin.stat:
+        path: "{{ app_directory }}/docker-compose.yml"
+      register: compose_file
+
+    - name: Fail if docker-compose.yml not found
+      ansible.builtin.fail:
+        msg: "docker-compose.yml not found in {{ app_directory }}"
+      when: not compose_file.stat.exists
+
+    - name: Stop existing containers
+      community.docker.docker_compose:
+        project_src: "{{ app_directory }}"
+        state: absent
+      ignore_errors: yes
+
+    - name: Remove old images (if force_rebuild is true)
+      ansible.builtin.command:
+        cmd: docker compose rm -f
+        chdir: "{{ app_directory }}"
+      ignore_errors: yes
+      become_user: "{{ ansible_user }}"
+      when: force_rebuild | default(false) | bool
+
+    - name: Pull images (if not building)
+      ansible.builtin.command:
+        cmd: docker compose pull
+        chdir: "{{ app_directory }}"
+      become_user: "{{ ansible_user }}"
+      when: not (build_images | default(true) | bool)
+
+    - name: Build and start containers
+      community.docker.docker_compose:
+        project_src: "{{ app_directory }}"
+        build: "{{ build_images | default(true) }}"
+        state: present
+      become_user: "{{ ansible_user }}"
+      register: compose_output
+
+    - name: Wait for application to be ready
+      ansible.builtin.wait_for:
+        host: localhost
+        port: "{{ app_port }}"
+        delay: "{{ startup_delay | default(5) }}"
+        timeout: "{{ startup_timeout | default(60) }}"
+      when: health_check_enabled | default(true) | bool
+
+    - name: Verify application health (if health endpoint exists)
+      ansible.builtin.uri:
+        url: "http://localhost:{{ app_port }}{{ health_endpoint | default('/health') }}"
+        return_content: yes
+      register: health_check
+      retries: 3
+      delay: 5
+      until: health_check.status == 200
+      when: health_check_enabled | default(true) | bool
+      ignore_errors: yes
+
+    - name: Display health check result
+      ansible.builtin.debug:
+        msg: "Application health check: {{ health_check.status | default('SKIPPED') }}"
+
+    - name: Get running containers
+      ansible.builtin.command:
+        cmd: docker compose ps
+        chdir: "{{ app_directory }}"
+      register: containers
+      changed_when: false
+      become_user: "{{ ansible_user }}"
+
+    - name: Display running containers
+      ansible.builtin.debug:
+        msg: "{{ containers.stdout_lines }}"
+
+    - name: Show container logs (last 20 lines)
+      ansible.builtin.command:
+        cmd: docker compose logs --tail=20
+        chdir: "{{ app_directory }}"
+      register: logs
+      changed_when: false
+      become_user: "{{ ansible_user }}"
+      when: show_logs | default(false) | bool
+
+    - name: Display logs
+      ansible.builtin.debug:
+        msg: "{{ logs.stdout_lines }}"
+      when: show_logs | default(false) | bool
+
+  post_tasks:
+    - name: Deployment summary
+      ansible.builtin.debug:
+        msg: |
+          ========================================
+          Deployment Complete!
+          ========================================
+          Application: {{ app_name }}
+          Directory: {{ app_directory }}
+          Port: {{ app_port }}
+          URL: http://{{ ansible_host }}:{{ app_port }}
+          Health: http://{{ ansible_host }}:{{ app_port }}{{ health_endpoint | default('/health') }}
+
+          View logs:
+            ssh {{ ansible_user }}@{{ ansible_host }}
+            cd {{ app_directory }}
+            docker compose logs -f
+
+          Restart:
+            docker compose restart
+
+          Stop:
+            docker compose down
+          ========================================

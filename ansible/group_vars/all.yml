@@ -1,0 +1,40 @@
+---
+# Global variables for all hosts
+
+# System packages to install
+system_packages:
+  - curl
+  - wget
+  - git
+  - vim
+  - htop
+  - net-tools
+  - ca-certificates
+  - gnupg
+  - lsb-release
+  - ufw
+  - fail2ban
+  - unzip
+
+# Timezone configuration
+timezone: "America/New_York"
+
+# SSH configuration
+ssh_port: 22
+disable_root_login: true
+disable_password_authentication: true
+
+# Firewall ports to allow
+firewall_allowed_ports:
+  - "22/tcp"    # SSH
+  - "80/tcp"    # HTTP
+  - "443/tcp"   # HTTPS
+  - "5001/tcp"  # Flask app
+
+# Docker configuration
+docker_edition: 'ce'
+docker_install_compose_plugin: true
+docker_add_repo: true
+
+# Environment type
+deployment_environment: "homelab"

@@ -1,0 +1,119 @@
+---
+# Setup GitHub Actions Self-Hosted Runner
+# IMPORTANT: You need to provide the runner token when running this playbook
+# Get the token from: https://github.com/YOUR_ORG/YOUR_REPO/settings/actions/runners/new
+
+- name: Setup GitHub Actions Self-Hosted Runner
+  hosts: docker_hosts
+  become: true
+  gather_facts: true
+
+  vars_prompt:
+    - name: github_runner_token
+      prompt: "Enter GitHub Runner Registration Token"
+      private: yes
+
+  vars:
+    runner_version: "2.311.0"  # Update to latest version
+    runner_arch: "linux-x64"
+    runner_user: "{{ ansible_user }}"
+    runner_home: "/home/{{ runner_user }}/actions-runner"
+
+  tasks:
+    - name: Check if runner is already installed
+      ansible.builtin.stat:
+        path: "{{ runner_home }}/config.sh"
+      register: runner_installed
+
+    - name: Create actions-runner directory
+      ansible.builtin.file:
+        path: "{{ runner_home }}"
+        state: directory
+        owner: "{{ runner_user }}"
+        group: "{{ runner_user }}"
+        mode: '0755'
+
+    - name: Download GitHub Actions Runner
+      ansible.builtin.get_url:
+        url: "https://github.com/actions/runner/releases/download/v{{ runner_version }}/actions-runner-{{ runner_arch }}-{{ runner_version }}.tar.gz"
+        dest: "/tmp/actions-runner-{{ runner_arch }}-{{ runner_version }}.tar.gz"
+        mode: '0644'
+      when: not runner_installed.stat.exists
+
+    - name: Extract runner archive
+      ansible.builtin.unarchive:
+        src: "/tmp/actions-runner-{{ runner_arch }}-{{ runner_version }}.tar.gz"
+        dest: "{{ runner_home }}"
+        remote_src: yes
+        owner: "{{ runner_user }}"
+        group: "{{ runner_user }}"
+      when: not runner_installed.stat.exists
+
+    - name: Install runner dependencies
+      ansible.builtin.command:
+        cmd: "{{ runner_home }}/bin/installdependencies.sh"
+      when: not runner_installed.stat.exists
+
+    - name: Configure the runner
+      ansible.builtin.command:
+        cmd: "{{ runner_home }}/config.sh --url https://github.com/{{ github_repo }} --token {{ github_runner_token }} --name {{ runner_name }} --labels {{ runner_labels }} --work {{ runner_work_dir }} --unattended"
+        chdir: "{{ runner_home }}"
+      become: true
+      become_user: "{{ runner_user }}"
+      when: not runner_installed.stat.exists
+
+    - name: Install runner as systemd service
+      ansible.builtin.command:
+        cmd: "{{ runner_home }}/svc.sh install {{ runner_user }}"
+        chdir: "{{ runner_home }}"
+      when: not runner_installed.stat.exists
+
+    - name: Start runner service
+      ansible.builtin.command:
+        cmd: "{{ runner_home }}/svc.sh start"
+        chdir: "{{ runner_home }}"
+      when: not runner_installed.stat.exists
+
+    - name: Enable runner service
+      ansible.builtin.systemd:
+        name: "actions.runner.{{ github_repo.split('/')[0] }}-{{ github_repo.split('/')[1] }}.{{ runner_name }}.service"
+        enabled: yes
+        state: started
+
+    - name: Verify runner status
+      ansible.builtin.command:
+        cmd: "{{ runner_home }}/svc.sh status"
+        chdir: "{{ runner_home }}"
+      register: runner_status
+      changed_when: false
+
+    - name: Display runner status
+      ansible.builtin.debug:
+        msg: "{{ runner_status.stdout }}"
+
+    - name: Add runner user to docker group (if not already)
+      ansible.builtin.user:
+        name: "{{ runner_user }}"
+        groups: docker
+        append: yes
+
+    - name: Create .env template for applications
+      ansible.builtin.file:
+        path: "{{ apps_base_directory }}/.env.template"
+        state: touch
+        owner: "{{ runner_user }}"
+        group: "{{ runner_user }}"
+        mode: '0600'
+
+  post_tasks:
+    - name: Runner installation complete
+      ansible.builtin.debug:
+        msg: |
+          GitHub Actions runner has been installed and started!
+
+          Runner name: {{ runner_name }}
+          Runner labels: {{ runner_labels }}
+          Runner directory: {{ runner_home }}
+
+          The runner should now appear in your GitHub repository settings:
+          https://github.com/{{ github_repo }}/settings/actions/runners

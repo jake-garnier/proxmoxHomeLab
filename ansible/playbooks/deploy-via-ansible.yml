@@ -1,0 +1,102 @@
+---
+# Alternative deployment playbook for use with GitHub Actions
+# This playbook is designed to be called from GitHub Actions workflow
+
+- name: Deploy Application via Ansible
+  hosts: flask_apps
+  become: true
+  gather_facts: true
+
+  tasks:
+    - name: Ensure app directory exists
+      ansible.builtin.file:
+        path: "{{ app_directory }}"
+        state: directory
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+        mode: '0755'
+
+    - name: Create .env file from GitHub secrets
+      ansible.builtin.copy:
+        content: |
+          MYSQL_HOST={{ lookup('env', 'MYSQL_HOST') }}
+          MYSQL_USER={{ lookup('env', 'MYSQL_USER') }}
+          MYSQL_PASSWORD={{ lookup('env', 'MYSQL_PASSWORD') }}
+          MYSQL_DB={{ lookup('env', 'MYSQL_DB') }}
+        dest: "{{ app_directory }}/.env"
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+        mode: '0600'
+
+    - name: Copy docker-compose.yml
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../../flaskApp/docker-compose.yml"
+        dest: "{{ app_directory }}/docker-compose.yml"
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+        mode: '0644'
+
+    - name: Copy application files
+      ansible.builtin.synchronize:
+        src: "{{ playbook_dir }}/../../flaskApp/flaskw/"
+        dest: "{{ app_directory }}/flaskw/"
+        delete: yes
+        rsync_opts:
+          - "--exclude=__pycache__"
+          - "--exclude=*.pyc"
+
+    - name: Copy Dockerfile
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../../flaskApp/Dockerfile"
+        dest: "{{ app_directory }}/Dockerfile"
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+        mode: '0644'
+
+    - name: Copy requirements.txt
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../../flaskApp/requirements.txt"
+        dest: "{{ app_directory }}/requirements.txt"
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+        mode: '0644'
+
+    - name: Stop existing containers
+      ansible.builtin.command:
+        cmd: docker compose down
+        chdir: "{{ app_directory }}"
+      become_user: "{{ ansible_user }}"
+      ignore_errors: yes
+
+    - name: Remove old images
+      ansible.builtin.command:
+        cmd: docker compose rm -f
+        chdir: "{{ app_directory }}"
+      become_user: "{{ ansible_user }}"
+      ignore_errors: yes
+
+    - name: Build and start containers
+      ansible.builtin.command:
+        cmd: docker compose up -d --build
+        chdir: "{{ app_directory }}"
+      become_user: "{{ ansible_user }}"
+
+    - name: Wait for application to be ready
+      ansible.builtin.wait_for:
+        host: localhost
+        port: "{{ app_port }}"
+        delay: 5
+        timeout: 30
+
+    - name: Verify application health
+      ansible.builtin.uri:
+        url: "http://localhost:{{ app_port }}/health"
+        return_content: yes
+      register: health_check
+      retries: 3
+      delay: 5
+      until: health_check.status == 200
+
+    - name: Display deployment status
+      ansible.builtin.debug:
+        msg: "Application deployed successfully! Health check: {{ health_check.json }}"

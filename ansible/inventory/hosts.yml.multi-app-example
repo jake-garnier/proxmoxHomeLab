@@ -1,0 +1,160 @@
+---
+# Example: Multiple Applications on Proxmox Homelab
+# This shows how to deploy multiple Docker apps using the Flask app blueprint pattern
+
+all:
+  vars:
+    ansible_user: ubuntu
+    ansible_python_interpreter: /usr/bin/python3
+    ansible_ssh_common_args: '-o StrictHostKeyChecking=no'
+
+# All Docker-capable hosts
+docker_hosts:
+  hosts:
+    docker-host-1:
+      ansible_host: 10.0.0.100
+    docker-host-2:
+      ansible_host: 10.0.0.101
+    docker-host-3:
+      ansible_host: 10.0.0.102
+  vars:
+    docker_compose_version: "2.23.0"
+    docker_users:
+      - ubuntu
+
+# Flask Application (Python)
+flask_apps:
+  hosts:
+    docker-host-1:
+  vars:
+    github_repo: "yourusername/flaskApp"
+    runner_name: "proxmox-runner-flask"
+    runner_labels: "self-hosted,linux,x64,docker,flask"
+    runner_work_dir: "/home/ubuntu/actions-runner/_work"
+    app_name: flaskApp
+    app_port: 5001
+    app_directory: /home/ubuntu/apps/flaskApp
+    health_endpoint: /health
+    env_template_file: flask_app.env.j2
+    # Flask-specific variables
+    mysql_host: mysql
+    mysql_user: admin
+    mysql_password: "{{ lookup('env', 'MYSQL_PASSWORD') | default('changeme') }}"
+    mysql_db: flask_db
+
+# Node.js/Express Application
+node_apps:
+  hosts:
+    docker-host-1:  # Same host, different port
+  vars:
+    github_repo: "yourusername/nodeApp"
+    app_name: nodeApp
+    app_port: 3000
+    app_directory: /home/ubuntu/apps/nodeApp
+    health_endpoint: /health
+    env_template_file: generic_app.env.j2
+    # Node-specific variables
+    node_env: production
+    db_host: postgres
+    db_port: 5432
+    db_user: admin
+    db_password: "{{ lookup('env', 'DB_PASSWORD') | default('changeme') }}"
+    db_name: node_db
+
+# Django Application (Python)
+django_apps:
+  hosts:
+    docker-host-2:  # Different host
+  vars:
+    github_repo: "yourusername/djangoApp"
+    runner_name: "proxmox-runner-django"
+    runner_labels: "self-hosted,linux,x64,docker,django"
+    runner_work_dir: "/home/ubuntu/actions-runner/_work"
+    app_name: djangoApp
+    app_port: 8000
+    app_directory: /home/ubuntu/apps/djangoApp
+    health_endpoint: /health
+    env_template_file: generic_app.env.j2
+    # Django-specific variables
+    app_env: production
+    debug_mode: "false"
+    app_secret_key: "{{ lookup('env', 'DJANGO_SECRET_KEY') }}"
+    postgres_host: postgres
+    postgres_user: admin
+    postgres_password: "{{ lookup('env', 'POSTGRES_PASSWORD') }}"
+    postgres_db: django_db
+
+# React/Vue Frontend + Express Backend (Full Stack)
+fullstack_apps:
+  hosts:
+    docker-host-3:  # Dedicated host for full stack
+  vars:
+    github_repo: "yourusername/fullstackApp"
+    runner_name: "proxmox-runner-fullstack"
+    runner_labels: "self-hosted,linux,x64,docker,fullstack"
+    runner_work_dir: "/home/ubuntu/actions-runner/_work"
+    app_name: fullstackApp
+    app_port: 80  # Frontend port (nginx reverse proxy)
+    app_directory: /home/ubuntu/apps/fullstackApp
+    health_endpoint: /api/health
+    env_template_file: generic_app.env.j2
+    # Full stack variables
+    api_port: 5000
+    frontend_port: 3000
+    db_host: postgres
+    redis_host: redis
+
+# Microservices Example (Multiple services)
+microservices:
+  hosts:
+    docker-host-2:
+  vars:
+    github_repo: "yourusername/microservices"
+    app_name: microservices
+    app_port: 8080  # API Gateway port
+    app_directory: /home/ubuntu/apps/microservices
+    health_endpoint: /health
+    # Multiple services in docker-compose.yml
+    services:
+      - api-gateway: 8080
+      - auth-service: 8081
+      - user-service: 8082
+      - order-service: 8083
+
+# Database-only hosts (if you want dedicated DB servers)
+database_hosts:
+  hosts:
+    docker-host-3:
+  vars:
+    mysql_root_password: "{{ lookup('env', 'MYSQL_ROOT_PASSWORD') }}"
+    postgres_admin_password: "{{ lookup('env', 'POSTGRES_ADMIN_PASSWORD') }}"
+
+# Static sites (nginx serving static files)
+static_sites:
+  hosts:
+    docker-host-1:
+  vars:
+    github_repo: "yourusername/portfolio"
+    app_name: portfolio
+    app_port: 8080
+    app_directory: /home/ubuntu/apps/portfolio
+    health_check_enabled: false  # No health endpoint for static sites
+
+# Example: Different environments on different hosts
+production_apps:
+  hosts:
+    docker-host-1:
+  vars:
+    environment: production
+
+staging_apps:
+  hosts:
+    docker-host-2:
+  vars:
+    environment: staging
+
+development_apps:
+  hosts:
+    docker-host-3:
+  vars:
+    environment: development
