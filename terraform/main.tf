@@ -29,6 +29,7 @@ resource "proxmox_virtual_environment_vm" "docker_host" {
 
   cpu {
     cores = var.vm_cores
+    type  = "host"
   }
 
   memory {
