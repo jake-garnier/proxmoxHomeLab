@@ -170,9 +170,9 @@ vim inventory/hosts.yml
 ansible all -m ping
 
 # Run setup playbooks in order
-ansible-playbook playbooks/01-initial-setup.yml
-ansible-playbook playbooks/02-install-docker.yml
-ansible-playbook playbooks/03-setup-github-runner.yml
+ansible-playbook playbooks/vm-01-initial-setup.yml
+ansible-playbook playbooks/vm-02-install-docker.yml
+ansible-playbook playbooks/vm-03-setup-github-runner.yml
 ```
 
 ### Step 5: Configure GitHub Repository
@@ -210,23 +210,23 @@ terraform show
 cd ansible
 
 # Run specific playbook
-ansible-playbook playbooks/02-install-docker.yml
+ansible-playbook playbooks/vm-02-install-docker.yml
 
 # Run with specific hosts
-ansible-playbook -l docker-host-1 playbooks/04-deploy-flask-app.yml
+ansible-playbook -l docker-host-1 playbooks/app-deploy-flask.yml
 
 # Check what would change (dry run)
-ansible-playbook --check playbooks/01-initial-setup.yml
+ansible-playbook --check playbooks/vm-01-initial-setup.yml
 
 # Verbose output for debugging
-ansible-playbook -vvv playbooks/02-install-docker.yml
+ansible-playbook -vvv playbooks/vm-02-install-docker.yml
 ```
 
 ### Maintenance Tasks
 
 ```bash
 # System updates and cleanup
-ansible-playbook playbooks/99-maintenance.yml
+ansible-playbook playbooks/vm-99-maintenance.yml
 
 # Check Docker status
 ansible docker_hosts -m command -a "docker ps"
@@ -258,7 +258,7 @@ ansible docker_hosts -m systemd -a "name=docker state=restarted"
 
 ### For New Apps
 
-1. Setup runner on VM (Ansible, once): `ansible-playbook playbooks/03-setup-github-runner.yml`
+1. Setup runner on VM (Ansible, once): `ansible-playbook playbooks/vm-03-setup-github-runner.yml`
 2. Copy workflow from Flask app to new app: `cp flaskApp/.github/workflows/deploy.yml newApp/.github/workflows/`
 3. Push to GitHub → auto-deploys!
 

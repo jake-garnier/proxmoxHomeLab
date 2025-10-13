@@ -3,7 +3,7 @@
 # This playbook installs Docker CE and Docker Compose on Ubuntu
 
 - name: Install Docker
-  hosts: docker_hosts
+  hosts: docker_hosts,portfolio_hosts
   become: true
   gather_facts: true
   vars_files:

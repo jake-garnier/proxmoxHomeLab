@@ -3,7 +3,7 @@
 # Run this playbook first after creating VMs with Terraform
 
 - name: Initial Server Setup
-  hosts: docker_hosts
+  hosts: docker_hosts,portfolio_hosts
   become: true
   gather_facts: true
   vars_files:

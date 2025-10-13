@@ -4,7 +4,7 @@
 # Get the token from: https://github.com/YOUR_ORG/YOUR_REPO/settings/actions/runners/new
 
 - name: Setup GitHub Actions Self-Hosted Runner
-  hosts: docker_hosts
+  hosts: docker_hosts,portfolio_hosts
   become: true
   gather_facts: true
 
