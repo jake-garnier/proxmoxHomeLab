@@ -8,6 +8,7 @@ Infrastructure as Code for deploying applications to Proxmox VE using Terraform 
 |---------|-------|------------|-------------|------|
 | docker-host-1 | 101 | See .secrets (FLASKAPP_VM_IP) | flaskApp | 5001 |
 | portfolio-host | 100 | See .secrets (PORTFOLIO_VM_IP) | portfolioWebsite | 5002 |
+| reverse-proxy | 102 | See .secrets (REVERSE_PROXY_VM_IP) | Nginx Reverse Proxy | 80, 443 |
 
 ## Quick Start
 

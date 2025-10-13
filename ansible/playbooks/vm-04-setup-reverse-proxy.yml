@@ -1,0 +1,66 @@
+---
+- name: Setup Reverse Proxy (Nginx + Certbot + ddclient)
+  hosts: reverse_proxy_hosts
+  become: yes
+
+  tasks:
+    - name: Update apt cache
+      apt:
+        update_cache: yes
+        cache_valid_time: 3600
+
+    - name: Install Nginx
+      apt:
+        name:
+          - nginx
+        state: present
+
+    - name: Install Certbot for Let's Encrypt
+      apt:
+        name:
+          - certbot
+          - python3-certbot-nginx
+        state: present
+
+    - name: Install ddclient for Dynamic DNS
+      apt:
+        name:
+          - ddclient
+        state: present
+
+    - name: Ensure Nginx is enabled and running
+      systemd:
+        name: nginx
+        enabled: yes
+        state: started
+
+    - name: Configure UFW - Allow HTTP
+      ufw:
+        rule: allow
+        port: '80'
+        proto: tcp
+
+    - name: Configure UFW - Allow HTTPS
+      ufw:
+        rule: allow
+        port: '443'
+        proto: tcp
+
+    - name: Display setup completion message
+      debug:
+        msg: |
+          ========================================
+          Reverse Proxy VM Setup Complete!
+          ========================================
+
+          Next Steps:
+          1. Configure ddclient with Namecheap credentials
+          2. Setup GitHub Actions runner
+          3. Deploy reverse-proxy application via GitHub Actions
+          4. Configure router port forwarding (80, 443)
+          5. Setup DNS records at Namecheap
+          6. After DNS propagates, run SSL certificate setup:
+             sudo certbot --nginx -d jakegarnier.com -d www.jakegarnier.com
+             sudo certbot --nginx -d flask.jakegarnier.com
+
+          See reverse-proxy/PLAN.md for detailed instructions.
