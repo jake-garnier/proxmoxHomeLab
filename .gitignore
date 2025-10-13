@@ -1,3 +1,7 @@
+# Secrets
+.secrets
+secrets.tfvars
+
 # Terraform
 terraform/.terraform/
 terraform/.terraform.lock.hcl
@@ -7,6 +11,14 @@ terraform/terraform.tfvars
 terraform/*.tfvars
 terraform/crash.log
 terraform/*.backup
+terraform-portfolio/.terraform/
+terraform-portfolio/.terraform.lock.hcl
+terraform-portfolio/terraform.tfstate
+terraform-portfolio/terraform.tfstate.*
+terraform-portfolio/terraform.tfvars
+terraform-portfolio/*.tfvars
+terraform-portfolio/crash.log
+terraform-portfolio/*.backup
 
 # Ansible
 ansible/*.retry

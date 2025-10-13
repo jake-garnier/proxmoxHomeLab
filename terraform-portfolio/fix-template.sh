@@ -2,7 +2,7 @@
 # Script to recreate Ubuntu cloud-init template with proper SSH key support
 
 echo "This script will recreate the cloud-init template (VM 9000) on Proxmox"
-echo "Run this on your Proxmox server (ssh root@10.0.0.50)"
+echo "Run this on your Proxmox server (ssh root@<PROXMOX_HOST> - see .secrets)"
 echo ""
 echo "Commands to run:"
 echo ""
