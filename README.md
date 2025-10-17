@@ -10,6 +10,15 @@ Infrastructure as Code for deploying applications to Proxmox VE using Terraform 
 | portfolio-host | 100 | See .secrets (PORTFOLIO_VM_IP) | portfolioWebsite | 5002 |
 | reverse-proxy | 102 | See .secrets (REVERSE_PROXY_VM_IP) | Nginx Reverse Proxy | 80, 443 |
 
+## ✨ Automated Setup
+
+**VMs are now fully automated!** Template VM 9000 is configured with cloud-init to automatically:
+- ✅ Install and enable qemu-guest-agent
+- ✅ Enable SSH password authentication
+- ✅ Configure user accounts
+
+**No manual console access required!** See [AUTOMATED_SETUP_SUCCESS.md](AUTOMATED_SETUP_SUCCESS.md) for details.
+
 ## Quick Start
 
 ### Deploy New Application
@@ -22,18 +31,19 @@ cp -r terraform-portfolio terraform-myapp
 cd terraform-myapp
 terraform init && terraform apply
 
-# 2. Configure with Ansible
+# 2. Wait ~60 seconds for cloud-init, then configure with Ansible
 cd ../ansible
 ansible-playbook playbooks/vm-01-initial-setup.yml -i inventory/hosts.yml --limit myapp-host --ask-pass
 ansible-playbook playbooks/vm-02-install-docker.yml -i inventory/hosts.yml --limit myapp-host --ask-pass
 
-# 3. Setup GitHub runner on VM console
+# 3. Setup GitHub runner on VM
 # 4. Push code to GitHub to deploy
 ```
 
 ## Documentation
 
 - **[DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md)** - Complete guide for deploying new applications (START HERE)
+- **[AUTOMATED_SETUP_SUCCESS.md](AUTOMATED_SETUP_SUCCESS.md)** - Details on automated VM setup
 - **[terraform-portfolio/README.md](terraform-portfolio/README.md)** - Portfolio VM documentation
 
 ## Repository Structure

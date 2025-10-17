@@ -39,7 +39,7 @@ resource "proxmox_virtual_environment_vm" "reverse_proxy_host" {
 
   disk {
     datastore_id = var.storage_pool
-    size         = parseint(replace(var.disk_size, "G"), 10)
+    size         = parseint(replace(var.disk_size, "G", ""), 10)
     interface    = "scsi0"
     iothread     = true
   }

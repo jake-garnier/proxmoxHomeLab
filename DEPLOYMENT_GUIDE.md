@@ -9,6 +9,15 @@ This guide walks through deploying a new application to your homelab infrastruct
 - SSH public key: `~/.ssh/id_rsa.pub`
 - GitHub account
 
+## Important Notes
+
+**Automated VM Setup:** The Proxmox template (VM 9000) is configured with cloud-init to automatically:
+- Install and enable qemu-guest-agent
+- Enable SSH password authentication
+- Configure the VM user account with the password from terraform.tfvars
+
+This means VMs are ready for Ansible immediately after creation - no manual console access required!
+
 ## Quick Reference
 
 **Existing VMs:**
@@ -201,19 +210,52 @@ myapp_hosts:
     app_directory: /home/ubuntu/apps/myapp
 ```
 
-### 3.2 Enable SSH on VM
+### 3.2 Update Ansible Playbooks to Include New VM Group
 
-SSH into VM via Proxmox console and enable password authentication:
+**IMPORTANT:** After adding your new VM group to `hosts.yml`, you need to update the Ansible playbooks to target your new group.
 
+**File: /home/you/workspace/proxmox/ansible/playbooks/vm-01-initial-setup.yml**
+
+Update the `hosts:` line to include your new group:
+```yaml
+- name: Initial Server Setup
+  hosts: docker_hosts,portfolio_hosts,reverse_proxy_hosts,myapp_hosts  # Add myapp_hosts
+  become: true
+```
+
+**File: /home/you/workspace/proxmox/ansible/playbooks/vm-02-install-docker.yml**
+
+Update the `hosts:` line to include your new group:
+```yaml
+- name: Install Docker
+  hosts: docker_hosts,portfolio_hosts,reverse_proxy_hosts,myapp_hosts  # Add myapp_hosts
+  become: true
+```
+
+**File: /home/you/workspace/proxmox/ansible/playbooks/vm-03-setup-github-runner.yml**
+
+Update the `hosts:` line to include your new group:
+```yaml
+- name: Setup GitHub Actions Self-Hosted Runner
+  hosts: docker_hosts,portfolio_hosts,reverse_proxy_hosts,myapp_hosts  # Add myapp_hosts
+  become: true
+  gather_facts: true
+```
+
+Without these updates, running the playbooks with `--limit myapp-host` will fail with "skipping: no hosts matched".
+
+### 3.3 Wait for VM to Boot
+
+**Note:** SSH password authentication and qemu-guest-agent are now automatically configured via cloud-init! No manual setup required.
+
+Wait ~60 seconds for the VM to fully boot and cloud-init to complete. Cloud-init will automatically:
+- Enable SSH password authentication
+- Install and start qemu-guest-agent
+- Configure the VM user account
+
+You can verify the VM is ready by checking SSH access:
 ```bash
-ssh root@<PROXMOX_HOST>  # See .secrets for host and password
-qm terminal <VM_ID>
-# Login: ubuntu / <password from .secrets file>
-
-sudo sed -i 's/#\?PasswordAuthentication.*/PasswordAuthentication yes/' /etc/ssh/sshd_config
-sudo sed -i 's/KbdInteractiveAuthentication no/KbdInteractiveAuthentication yes/' /etc/ssh/sshd_config
-sudo systemctl restart sshd
-exit
+ssh ubuntu@<VM_IP>  # Use password from .secrets file
 ```
 
 ---

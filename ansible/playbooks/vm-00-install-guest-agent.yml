@@ -1,0 +1,36 @@
+---
+# DEPRECATED: This playbook is no longer needed!
+# qemu-guest-agent is now automatically installed via cloud-init
+# See /var/lib/vz/snippets/cloud-init-ssh-enable.yaml on Proxmox host
+
+- name: Install qemu-guest-agent via SSH with password
+  hosts: localhost
+  gather_facts: no
+  vars:
+    vm_ip: "{{ target_vm_ip }}"
+    vm_user: "ubuntu"
+    vm_password: "{{ lookup('env', 'VM_PASSWORD') }}"  # Load from environment (.secrets file)
+
+  tasks:
+    - name: Wait for VM to be accessible via SSH
+      wait_for:
+        host: "{{ vm_ip }}"
+        port: 22
+        timeout: 300
+        state: started
+
+    - name: Install qemu-guest-agent
+      shell: |
+        sshpass -p '{{ vm_password }}' ssh -o StrictHostKeyChecking=no -o PreferredAuthentications=password -o PubkeyAuthentication=no {{ vm_user }}@{{ vm_ip }} \
+        "echo '{{ vm_password }}' | sudo -S apt-get update && echo '{{ vm_password }}' | sudo -S apt-get install -y qemu-guest-agent"
+      register: install_result
+
+    - name: Start and enable qemu-guest-agent
+      shell: |
+        sshpass -p '{{ vm_password }}' ssh -o StrictHostKeyChecking=no -o PreferredAuthentications=password -o PubkeyAuthentication=no {{ vm_user }}@{{ vm_ip }} \
+        "echo '{{ vm_password }}' | sudo -S systemctl start qemu-guest-agent && echo '{{ vm_password }}' | sudo -S systemctl enable qemu-guest-agent"
+      register: service_result
+
+    - name: Display results
+      debug:
+        msg: "qemu-guest-agent installed and started successfully"

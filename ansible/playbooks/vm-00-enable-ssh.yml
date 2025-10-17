@@ -1,0 +1,47 @@
+---
+# DEPRECATED: This playbook is no longer needed!
+# SSH password authentication is now automatically enabled via cloud-init
+# See /var/lib/vz/snippets/cloud-init-ssh-enable.yaml on Proxmox host
+
+- name: Enable SSH Password Authentication via Proxmox Agent
+  hosts: localhost
+  gather_facts: no
+  vars:
+    proxmox_host: "{{ lookup('env', 'PROXMOX_HOST') }}"  # Load from environment (.secrets file)
+    proxmox_password: "{{ lookup('env', 'PROXMOX_ROOT_PASSWORD') }}"  # Load from environment (.secrets file)
+    vm_password: "{{ lookup('env', 'VM_PASSWORD') }}"  # Load from environment (.secrets file)
+    vm_id: "{{ target_vm_id }}"
+
+  tasks:
+    - name: Enable PasswordAuthentication in sshd_config
+      shell: |
+        sshpass -p '{{ proxmox_password }}' ssh -o StrictHostKeyChecking=no root@{{ proxmox_host }} \
+        "qm guest exec {{ vm_id }} -- /bin/bash -c \"echo '{{ vm_password }}' | sudo -S sed -i 's/#\\\\?PasswordAuthentication.*/PasswordAuthentication yes/' /etc/ssh/sshd_config\""
+      register: result1
+      ignore_errors: yes
+
+    - name: Enable KbdInteractiveAuthentication in sshd_config
+      shell: |
+        sshpass -p '{{ proxmox_password }}' ssh -o StrictHostKeyChecking=no root@{{ proxmox_host }} \
+        "qm guest exec {{ vm_id }} -- /bin/bash -c \"echo '{{ vm_password }}' | sudo -S sed -i 's/KbdInteractiveAuthentication no/KbdInteractiveAuthentication yes/' /etc/ssh/sshd_config\""
+      register: result2
+      ignore_errors: yes
+
+    - name: Restart SSH service
+      shell: |
+        sshpass -p '{{ proxmox_password }}' ssh -o StrictHostKeyChecking=no root@{{ proxmox_host }} \
+        "qm guest exec {{ vm_id }} -- /bin/bash -c \"echo '{{ vm_password }}' | sudo -S systemctl restart sshd\""
+      register: result3
+      ignore_errors: yes
+
+    - name: Get VM IP address
+      shell: |
+        sshpass -p '{{ proxmox_password }}' ssh -o StrictHostKeyChecking=no root@{{ proxmox_host }} \
+        "qm guest exec {{ vm_id }} -- /bin/bash -c \"ip addr show | grep 'inet 10.0.1'\""
+      register: vm_ip_result
+      ignore_errors: yes
+
+    - name: Display VM IP
+      debug:
+        msg: "{{ vm_ip_result.stdout }}"
+      when: vm_ip_result.stdout is defined
