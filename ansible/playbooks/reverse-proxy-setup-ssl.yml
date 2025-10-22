@@ -27,9 +27,9 @@
         msg: "SSL certificates {{ 'already exist' if ssl_cert_check.stat.exists else 'need to be generated' }}"
 
     - name: Stop Docker containers to free up ports
-      community.docker.docker_compose:
-        project_src: /home/ubuntu/actions-runner/_work/reverse-proxy/reverse-proxy
-        state: absent
+      shell: docker-compose down
+      args:
+        chdir: /home/ubuntu/actions-runner/_work/reverse-proxy/reverse-proxy
       ignore_errors: yes
       when: not ssl_cert_check.stat.exists
 
