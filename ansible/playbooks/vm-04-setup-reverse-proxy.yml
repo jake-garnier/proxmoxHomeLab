@@ -3,6 +3,13 @@
   hosts: reverse_proxy_hosts
   become: yes
 
+  vars:
+    certbot_email: "you@example.com"
+    ssl_domains:
+      - "{{ domain_name }}"
+      - "www.{{ domain_name }}"
+      - "flask.{{ domain_name }}"
+
   tasks:
     - name: Update apt cache
       apt:
@@ -46,6 +53,63 @@
         port: '443'
         proto: tcp
 
+    - name: Check if SSL certificates already exist
+      stat:
+        path: "/etc/letsencrypt/live/{{ domain_name }}/fullchain.pem"
+      register: ssl_cert_check
+
+    - name: Stop Nginx temporarily for certificate generation
+      systemd:
+        name: nginx
+        state: stopped
+      when: not ssl_cert_check.stat.exists
+
+    - name: Obtain SSL certificates with certbot (standalone mode)
+      command: >
+        certbot certonly --standalone
+        --non-interactive
+        --agree-tos
+        --email {{ certbot_email }}
+        -d {{ ssl_domains | join(' -d ') }}
+      when: not ssl_cert_check.stat.exists
+      register: certbot_result
+
+    - name: Start Nginx after certificate generation
+      systemd:
+        name: nginx
+        state: started
+      when: not ssl_cert_check.stat.exists
+
+    - name: Create SSL directory in GitHub runner workspace
+      file:
+        path: "/home/ubuntu/actions-runner/_work/reverse-proxy/reverse-proxy/ssl/live/{{ domain_name }}"
+        state: directory
+        owner: ubuntu
+        group: ubuntu
+        mode: '0755'
+      when: not ssl_cert_check.stat.exists or certbot_result.changed
+
+    - name: Copy SSL certificates to GitHub runner workspace
+      copy:
+        src: "/etc/letsencrypt/live/{{ domain_name }}/{{ item }}"
+        dest: "/home/ubuntu/actions-runner/_work/reverse-proxy/reverse-proxy/ssl/live/{{ domain_name }}/{{ item }}"
+        remote_src: yes
+        owner: ubuntu
+        group: ubuntu
+        mode: '0644'
+      loop:
+        - fullchain.pem
+        - privkey.pem
+      when: not ssl_cert_check.stat.exists or certbot_result.changed
+
+    - name: Setup certbot auto-renewal cron job
+      cron:
+        name: "Certbot auto-renewal"
+        minute: "0"
+        hour: "0,12"
+        job: "certbot renew --quiet --post-hook 'systemctl reload nginx && cp /etc/letsencrypt/live/{{ domain_name }}/*.pem /home/ubuntu/actions-runner/_work/reverse-proxy/reverse-proxy/ssl/live/{{ domain_name }}/ && chown -R ubuntu:ubuntu /home/ubuntu/actions-runner/_work/reverse-proxy/reverse-proxy/ssl'"
+        user: root
+
     - name: Display setup completion message
       debug:
         msg: |
@@ -53,14 +117,14 @@
           Reverse Proxy VM Setup Complete!
           ========================================
 
+          SSL Certificates: {{ 'Generated and copied to workspace' if certbot_result.changed else 'Already exist' }}
+
           Next Steps:
           1. Configure ddclient with Namecheap credentials
           2. Setup GitHub Actions runner
           3. Deploy reverse-proxy application via GitHub Actions
           4. Configure router port forwarding (80, 443)
           5. Setup DNS records at Namecheap
-          6. After DNS propagates, run SSL certificate setup:
-             sudo certbot --nginx -d jakegarnier.com -d www.jakegarnier.com
-             sudo certbot --nginx -d flask.jakegarnier.com
 
+          SSL certificates will auto-renew via cron job.
           See reverse-proxy/PLAN.md for detailed instructions.
