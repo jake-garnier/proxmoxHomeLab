@@ -38,37 +38,24 @@ After `terraform apply`, you'll get:
 - `vm_id` - Proxmox VM ID
 - `vm_name` - VM name (portfolio-host)
 
-## Current Status
+## Next Steps After VM Creation
 
-**VM Fully Configured and Ready**: portfolio-host (see .secrets for PORTFOLIO_VM_IP)
-- ✓ VM ID: 100
-- ✓ Cloud-init: Completed
-- ✓ Initial setup: Completed (system packages, firewall, fail2ban)
-- ✓ Docker: Installed and working (v28.5.1)
-- ✓ Docker Compose: Installed (v2.40.0)
-- ✓ GitHub Actions runner: **Running** (portfolio-runner-1)
-- ✓ GitHub Repository: https://github.com/jake-garnier/portfolioWebsite
+After creating the VM with Terraform, follow these steps to deploy your portfolio application:
 
-## Next Steps for Deployment
+1. **Note the VM IP**: The Terraform output will show the VM IP address - you'll need this for Ansible
 
-The VM is fully configured and the GitHub Actions runner is active. To deploy the portfolio website:
+2. **Update Ansible Inventory**: Add the VM to `ansible/inventory/hosts.yml` with the IP from Terraform
 
-1. **Configure GitHub Secrets**: Add the following secrets to the repository at https://github.com/jake-garnier/portfolioWebsite/settings/secrets/actions:
-   - `MYSQL_HOST`: localhost
-   - `MYSQL_USER`: admin
-   - `MYSQL_PASSWORD`: (your choice - e.g., a secure password)
-   - `MYSQL_DB`: portfolio_db
+3. **Run Ansible Playbooks**: Configure the VM with Ansible (see DEPLOYMENT_GUIDE.md)
 
-2. **Trigger Deployment**: Push to the main branch to trigger the GitHub Actions workflow
-   ```bash
-   cd /home/you/workspace/portfolioWebsite
-   git push origin main
-   ```
+4. **Configure GitHub Secrets**: Add required secrets to your repository settings
+   - Example: Database credentials, API keys, etc.
 
-3. **Access the Portfolio**: Once deployed, the portfolio will be accessible at:
-   - http://<PORTFOLIO_VM_IP>:5002 (see .secrets for IP)
+5. **Setup GitHub Runner**: Install and configure a GitHub Actions self-hosted runner on the VM
 
-4. **Monitor Deployment**: Check the Actions tab on GitHub to monitor the deployment progress
+6. **Deploy Application**: Push to main branch to trigger deployment via GitHub Actions
+
+7. **Access Application**: Once deployed, access at `http://<VM_IP>:PORT`
 
 ## VM Specifications
 

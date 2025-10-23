@@ -2,13 +2,17 @@
 
 Infrastructure as Code for deploying applications to Proxmox VE using Terraform and Ansible.
 
-## Current Infrastructure
+## Example Infrastructure
 
-| VM Name | VM ID | IP Address | Application | Port |
-|---------|-------|------------|-------------|------|
-| docker-host-1 | 101 | See .secrets (FLASKAPP_VM_IP) | flaskApp | 5001 |
-| portfolio-host | 100 | See .secrets (PORTFOLIO_VM_IP) | portfolioWebsite | 5002 |
-| reverse-proxy | 102 | See .secrets (REVERSE_PROXY_VM_IP) | Nginx Reverse Proxy | 80, 443 |
+This repository demonstrates deploying multiple VMs with different applications:
+
+| VM Name | VM ID | Application | Port |
+|---------|-------|-------------|------|
+| docker-host-1 | 101 | flaskApp | 5001 |
+| portfolio-host | 100 | portfolioWebsite | 5002 |
+| reverse-proxy | 102 | Nginx Reverse Proxy | 80, 443 |
+
+IP addresses are configured via Terraform and Ansible inventory files.
 
 ## ✨ Automated Setup
 
@@ -17,7 +21,7 @@ Infrastructure as Code for deploying applications to Proxmox VE using Terraform 
 - ✅ Enable SSH password authentication
 - ✅ Configure user accounts
 
-**No manual console access required!** See [AUTOMATED_SETUP_SUCCESS.md](AUTOMATED_SETUP_SUCCESS.md) for details.
+**No manual console access required!**
 
 ## Quick Start
 
@@ -43,8 +47,8 @@ ansible-playbook playbooks/vm-02-install-docker.yml -i inventory/hosts.yml --lim
 ## Documentation
 
 - **[DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md)** - Complete guide for deploying new applications (START HERE)
-- **[AUTOMATED_SETUP_SUCCESS.md](AUTOMATED_SETUP_SUCCESS.md)** - Details on automated VM setup
 - **[terraform-portfolio/README.md](terraform-portfolio/README.md)** - Portfolio VM documentation
+- **[SECRETS.md](SECRETS.md)** - Secrets management guide
 
 ## Repository Structure
 
@@ -74,7 +78,7 @@ proxmox/
 
 ### VM Management
 ```bash
-ssh root@<PROXMOX_HOST>                  # SSH to Proxmox (see .secrets)
+ssh root@<PROXMOX_HOST>                  # SSH to Proxmox
 qm terminal <VM_ID>                      # Access VM console
 qm status <VM_ID>                        # Check VM status
 qm set <VM_ID> --memory 16384            # Update memory
@@ -98,11 +102,11 @@ ansible-playbook playbooks/vm-02-install-docker.yml -i inventory/hosts.yml --lim
 
 ## Credentials
 
-See [SECRETS.md](SECRETS.md) for credential management.
+See [SECRETS.md](SECRETS.md) for credential management guide.
 
-- VM Username: `ubuntu`
-- VM Password: See `.secrets` file
-- Proxmox Root: See `.secrets` file
+- VM Username: `ubuntu` (configurable via Terraform)
+- VM Password: Configured via Terraform variables
+- Proxmox credentials: Set in Terraform tfvars files
 
 ## Application Blueprint
 

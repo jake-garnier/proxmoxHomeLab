@@ -19,6 +19,14 @@ terraform-portfolio/terraform.tfvars
 terraform-portfolio/*.tfvars
 terraform-portfolio/crash.log
 terraform-portfolio/*.backup
+terraform-reverse-proxy/.terraform/
+terraform-reverse-proxy/.terraform.lock.hcl
+terraform-reverse-proxy/terraform.tfstate
+terraform-reverse-proxy/terraform.tfstate.*
+terraform-reverse-proxy/terraform.tfvars
+terraform-reverse-proxy/*.tfvars
+terraform-reverse-proxy/crash.log
+terraform-reverse-proxy/*.backup
 
 # Ansible
 ansible/*.retry

@@ -4,7 +4,7 @@
   become: yes
 
   vars:
-    certbot_email: "you@example.com"
+    certbot_email: "your-email@example.com"
     ssl_domains:
       - "{{ domain_name }}"
       - "www.{{ domain_name }}"

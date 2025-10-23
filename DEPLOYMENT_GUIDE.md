@@ -4,10 +4,11 @@ This guide walks through deploying a new application to your homelab infrastruct
 
 ## Prerequisites
 
-- Proxmox VE server running (see .secrets for PROXMOX_HOST)
-- Proxmox API token configured
-- SSH public key: `~/.ssh/id_rsa.pub`
+- Proxmox VE server running
+- Proxmox API token configured (see SECRETS.md)
+- SSH public key (`~/.ssh/id_rsa.pub` or similar)
 - GitHub account
+- Local workspace directory for your projects
 
 ## Important Notes
 
@@ -20,14 +21,14 @@ This means VMs are ready for Ansible immediately after creation - no manual cons
 
 ## Quick Reference
 
-**Existing VMs:**
-- `docker-host-1` (VM 101): See .secrets (FLASKAPP_VM_IP) - flaskApp
-- `portfolio-host` (VM 100): See .secrets (PORTFOLIO_VM_IP) - portfolioWebsite
+**Example VMs:** (Your IPs will vary based on your network configuration)
+- `docker-host-1` (VM 101) - flaskApp (port 5001)
+- `portfolio-host` (VM 100) - portfolioWebsite (port 5002)
 
 **Credentials:** (See [SECRETS.md](SECRETS.md))
-- VM username: `ubuntu`
-- VM password: See `.secrets` file
-- Proxmox root password: See `.secrets` file
+- VM username: `ubuntu` (configurable)
+- VM password: Set via Terraform tfvars
+- Proxmox credentials: Set via Terraform tfvars
 
 ---
 
@@ -36,7 +37,7 @@ This means VMs are ready for Ansible immediately after creation - no manual cons
 ### 1.1 Create Application Directory
 
 ```bash
-cd /home/you/workspace
+cd ~/workspace  # Or your preferred workspace directory
 mkdir myapp
 cd myapp
 git init
@@ -144,7 +145,7 @@ __pycache__/
 ### 2.1 Create Terraform Directory
 
 ```bash
-cd /home/you/workspace/proxmox
+cd path/to/your/proxmox-repo  # Navigate to your clone of this repository
 cp -r terraform-portfolio terraform-myapp
 cd terraform-myapp
 ```
@@ -162,7 +163,7 @@ disk_size             = "40G"
 
 # Cloud-init Configuration
 vm_user               = "ubuntu"
-vm_password           = "YOUR_PASSWORD_HERE"  # See .secrets file
+vm_password           = "your_secure_password_here"
 ```
 
 Change the resource name in `main.tf`:
@@ -176,12 +177,11 @@ resource "proxmox_virtual_environment_vm" "myapp_host" {
 ### 2.3 Initialize and Apply Terraform
 
 ```bash
-cd /home/you/workspace/proxmox/terraform-myapp
 terraform init
 terraform apply
 ```
 
-**Note the VM IP address from the output.**
+**Note the VM IP address from the Terraform output - you'll need it for Ansible configuration.**
 
 ---
 
@@ -189,7 +189,7 @@ terraform apply
 
 ### 3.1 Update Ansible Inventory
 
-**File: /home/you/workspace/proxmox/ansible/inventory/hosts.yml**
+**File: ansible/inventory/hosts.yml**
 
 Add your application group:
 ```yaml
@@ -214,7 +214,7 @@ myapp_hosts:
 
 **IMPORTANT:** After adding your new VM group to `hosts.yml`, you need to update the Ansible playbooks to target your new group.
 
-**File: /home/you/workspace/proxmox/ansible/playbooks/vm-01-initial-setup.yml**
+**File: ansible/playbooks/vm-01-initial-setup.yml**
 
 Update the `hosts:` line to include your new group:
 ```yaml
@@ -223,7 +223,7 @@ Update the `hosts:` line to include your new group:
   become: true
 ```
 
-**File: /home/you/workspace/proxmox/ansible/playbooks/vm-02-install-docker.yml**
+**File: ansible/playbooks/vm-02-install-docker.yml**
 
 Update the `hosts:` line to include your new group:
 ```yaml
@@ -232,7 +232,7 @@ Update the `hosts:` line to include your new group:
   become: true
 ```
 
-**File: /home/you/workspace/proxmox/ansible/playbooks/vm-03-setup-github-runner.yml**
+**File: ansible/playbooks/vm-03-setup-github-runner.yml**
 
 Update the `hosts:` line to include your new group:
 ```yaml
@@ -263,15 +263,15 @@ ssh ubuntu@<VM_IP>  # Use password from .secrets file
 ## Step 4: Run Ansible Playbooks
 
 ```bash
-cd /home/you/workspace/proxmox/ansible
+cd ansible/
 
 # 1. Initial setup (packages, firewall, fail2ban)
 ansible-playbook playbooks/vm-01-initial-setup.yml -i inventory/hosts.yml --limit myapp-host --ask-pass
-# Password: See .secrets file (VM_PASSWORD)
+# Password: Use the VM password you set in Terraform
 
 # 2. Install Docker
 ansible-playbook playbooks/vm-02-install-docker.yml -i inventory/hosts.yml --limit myapp-host --ask-pass
-# Password: See .secrets file (VM_PASSWORD)
+# Password: Use the VM password you set in Terraform
 ```
 
 ---
@@ -288,7 +288,7 @@ ansible-playbook playbooks/vm-02-install-docker.yml -i inventory/hosts.yml --lim
 ### 5.2 Push Code to GitHub
 
 ```bash
-cd /home/you/workspace/myapp
+cd path/to/your/myapp  # Navigate to your application directory
 git add .
 git commit -m "Initial commit"
 git branch -M main
@@ -306,9 +306,9 @@ git push -u origin main
 SSH into VM console and run:
 
 ```bash
-ssh root@<PROXMOX_HOST>  # See .secrets for host and password
+ssh root@<PROXMOX_HOST>
 qm terminal <VM_ID>
-# Login: ubuntu / <password from .secrets file>
+# Login: ubuntu / <password from Terraform tfvars>
 
 mkdir actions-runner && cd actions-runner
 curl -o actions-runner-linux-x64-2.328.0.tar.gz -L https://github.com/actions/runner/releases/download/v2.328.0/actions-runner-linux-x64-2.328.0.tar.gz
@@ -333,7 +333,7 @@ sudo ./svc.sh status
 Push to GitHub to trigger deployment:
 
 ```bash
-cd /home/you/workspace/myapp
+cd path/to/your/myapp
 git push origin main
 ```
 
@@ -349,7 +349,7 @@ Access your application:
 
 ### Check VM Status
 ```bash
-ssh root@<PROXMOX_HOST>  # See .secrets
+ssh root@<PROXMOX_HOST>
 qm status <VM_ID>
 qm terminal <VM_ID>
 ```
@@ -381,7 +381,7 @@ docker-compose up -d
 
 ### Increase Memory
 ```bash
-ssh root@<PROXMOX_HOST>  # See .secrets
+ssh root@<PROXMOX_HOST>
 qm set <VM_ID> --memory 16384
 qm shutdown <VM_ID>
 qm start <VM_ID>
@@ -389,7 +389,7 @@ qm start <VM_ID>
 
 ### Destroy and Recreate VM
 ```bash
-cd /home/you/workspace/proxmox/terraform-myapp
+cd terraform-myapp/
 terraform destroy
 terraform apply
 ```

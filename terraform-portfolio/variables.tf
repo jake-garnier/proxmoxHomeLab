@@ -73,7 +73,7 @@ variable "use_dhcp" {
 variable "static_ip" {
   description = "Static IP address (only used if use_dhcp = false)"
   type        = string
-  default     = "10.0.0.194"
+  default     = "10.0.0.100"
 }
 
 variable "ip_cidr" {
@@ -85,7 +85,7 @@ variable "ip_cidr" {
 variable "gateway" {
   description = "Network gateway"
   type        = string
-  default     = "10.0.0.254"
+  default     = "10.0.0.1"
 }
 
 variable "nameserver" {
