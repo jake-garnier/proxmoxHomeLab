@@ -1,121 +1,70 @@
 # Homelab Infrastructure
 
-Infrastructure as Code for deploying applications to Proxmox VE using Terraform and Ansible.
+A simple Infrastructure as Code setup for deploying containerized applications to Proxmox VE. This project uses Terraform for VM provisioning and Ansible for configuration management.
 
-## Example Infrastructure
+## Overview
 
-This repository demonstrates deploying multiple VMs with different applications:
+This repository contains my homelab infrastructure code for managing virtual machines and deploying applications. VMs are provisioned from a cloud-init template and automatically configured with Docker, security hardening, and GitHub Actions runners for CI/CD.
 
-| VM Name | VM ID | Application | Port |
-|---------|-------|-------------|------|
-| docker-host-1 | 101 | flaskApp | 5001 |
-| portfolio-host | 100 | portfolioWebsite | 5002 |
-| reverse-proxy | 102 | Nginx Reverse Proxy | 80, 443 |
+## Architecture
 
-IP addresses are configured via Terraform and Ansible inventory files.
+The deployment follows a three-phase pipeline:
 
-## ✨ Automated Setup
+1. **Terraform** provisions VMs from a pre-configured cloud-init template
+2. **Ansible** configures VMs with Docker, firewall rules, and GitHub runners
+3. **GitHub Actions** deploys applications via self-hosted runners using Docker Compose
 
-**VMs are now fully automated!** Template VM 9000 is configured with cloud-init to automatically:
-- ✅ Install and enable qemu-guest-agent
-- ✅ Enable SSH password authentication
-- ✅ Configure user accounts
+VMs are cloned from a cloud-init template that handles initial setup automatically, including SSH configuration and user account creation.
 
-**No manual console access required!**
+## Technologies
 
-## Quick Start
+- Proxmox VE (Type 1 hypervisor)
+- Terraform with bpg/proxmox provider
+- Ansible for configuration management
+- Docker and Docker Compose
+- GitHub Actions with self-hosted runners
+- UFW firewall and fail2ban
 
-### Deploy New Application
+## Getting Started
 
-See **[DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md)** for complete step-by-step instructions.
+To deploy a new application:
 
-```bash
-# 1. Create Terraform config
-cp -r terraform-portfolio terraform-myapp
-cd terraform-myapp
-terraform init && terraform apply
+1. Copy an existing Terraform configuration directory
+2. Update variables for your VM specifications
+3. Run `terraform init && terraform apply`
+4. Wait for cloud-init to complete (about 60 seconds)
+5. Configure the VM with Ansible playbooks
+6. Set up a GitHub Actions runner on the VM
+7. Push your application code to trigger deployment
 
-# 2. Wait ~60 seconds for cloud-init, then configure with Ansible
-cd ../ansible
-ansible-playbook playbooks/vm-01-initial-setup.yml -i inventory/hosts.yml --limit myapp-host --ask-pass
-ansible-playbook playbooks/vm-02-install-docker.yml -i inventory/hosts.yml --limit myapp-host --ask-pass
-
-# 3. Setup GitHub runner on VM
-# 4. Push code to GitHub to deploy
-```
-
-## Documentation
-
-- **[DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md)** - Complete guide for deploying new applications (START HERE)
-- **[terraform-portfolio/README.md](terraform-portfolio/README.md)** - Portfolio VM documentation
-- **[SECRETS.md](SECRETS.md)** - Secrets management guide
+The repository includes Ansible playbooks for initial setup, Docker installation, and GitHub runner configuration.
 
 ## Repository Structure
 
 ```
 proxmox/
-├── terraform/              # FlaskApp VM configuration
-├── terraform-portfolio/    # Portfolio VM configuration
+├── terraform-*/            # VM configurations (one per application)
 ├── ansible/
-│   ├── inventory/hosts.yml          # VM inventory
-│   ├── playbooks/
-│   │   ├── vm-01-initial-setup.yml     # System packages, firewall, fail2ban
-│   │   ├── vm-02-install-docker.yml    # Docker installation
-│   │   └── vm-03-setup-github-runner.yml  # GitHub runner
-│   └── group_vars/                  # Ansible variables
-└── DEPLOYMENT_GUIDE.md              # Complete deployment guide
+│   ├── inventory/         # VM inventory and configuration
+│   ├── playbooks/         # Configuration playbooks
+│   └── group_vars/        # Ansible variables
+└── .secrets               # Credentials (gitignored)
 ```
 
-## Technologies
+## Configuration
 
-- **Proxmox VE** - Type 1 hypervisor
-- **Terraform** - VM provisioning (IaC)
-- **Ansible** - Configuration management
-- **Docker** - Application containerization
-- **GitHub Actions** - CI/CD with self-hosted runners
+All sensitive credentials are stored in a `.secrets` file (gitignored). Use `.secrets.example` as a template. Terraform automatically reads credentials from `terraform.tfvars` files in each configuration directory.
 
-## Common Commands
+## Applications
 
-### VM Management
-```bash
-ssh root@<PROXMOX_HOST>                  # SSH to Proxmox
-qm terminal <VM_ID>                      # Access VM console
-qm status <VM_ID>                        # Check VM status
-qm set <VM_ID> --memory 16384            # Update memory
-```
+Each application repository should include:
+- Dockerfile
+- docker-compose.yml
+- GitHub Actions workflow
+- Health check endpoint
 
-### Terraform
-```bash
-cd terraform-myapp/
-terraform init                           # Initialize
-terraform plan                           # Preview changes
-terraform apply                          # Create/update VM
-terraform destroy                        # Delete VM
-```
+The GitHub Actions workflow runs on the self-hosted runner and handles deployment via Docker Compose.
 
-### Ansible
-```bash
-cd ansible/
-ansible-playbook playbooks/vm-01-initial-setup.yml -i inventory/hosts.yml --limit myapp-host --ask-pass
-ansible-playbook playbooks/vm-02-install-docker.yml -i inventory/hosts.yml --limit myapp-host --ask-pass
-```
+## License
 
-## Credentials
-
-See [SECRETS.md](SECRETS.md) for credential management guide.
-
-- VM Username: `ubuntu` (configurable via Terraform)
-- VM Password: Configured via Terraform variables
-- Proxmox credentials: Set in Terraform tfvars files
-
-## Application Blueprint
-
-Use flaskApp as a template for new applications. Required files:
-- `Dockerfile`
-- `docker-compose.yml`
-- `.github/workflows/deploy.yml`
-- `/health` endpoint
-
-## Support
-
-For detailed instructions, see [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md).
+This is personal homelab infrastructure. Feel free to use it as inspiration for your own setup.
