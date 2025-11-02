@@ -27,6 +27,14 @@ terraform-reverse-proxy/terraform.tfvars
 terraform-reverse-proxy/*.tfvars
 terraform-reverse-proxy/crash.log
 terraform-reverse-proxy/*.backup
+terraform-vaultwarden/.terraform/
+terraform-vaultwarden/.terraform.lock.hcl
+terraform-vaultwarden/terraform.tfstate
+terraform-vaultwarden/terraform.tfstate.*
+terraform-vaultwarden/terraform.tfvars
+terraform-vaultwarden/*.tfvars
+terraform-vaultwarden/crash.log
+terraform-vaultwarden/*.backup
 
 # Ansible
 ansible/*.retry

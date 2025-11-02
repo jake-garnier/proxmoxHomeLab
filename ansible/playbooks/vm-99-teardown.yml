@@ -1,0 +1,47 @@
+---
+# VM Teardown Playbook
+# Run this before destroying VMs with terraform destroy
+# This gracefully stops services and removes GitHub Actions runners
+
+- name: VM Teardown
+  hosts: all
+  become: true
+  gather_facts: true
+
+  tasks:
+    - name: Stop all Docker containers
+      ansible.builtin.shell: docker stop $(docker ps -aq)
+      register: docker_stop
+      failed_when: false
+      changed_when: docker_stop.rc == 0
+
+    - name: Remove all Docker containers
+      ansible.builtin.shell: docker rm $(docker ps -aq)
+      register: docker_rm
+      failed_when: false
+      changed_when: docker_rm.rc == 0
+
+    - name: Check if GitHub Actions runner exists
+      ansible.builtin.stat:
+        path: /home/ubuntu/actions-runner
+      register: runner_dir
+
+    - name: Stop GitHub Actions runner service
+      ansible.builtin.systemd:
+        name: "actions.runner.{{ github_repo | replace('/', '-') }}.{{ runner_name }}.service"
+        state: stopped
+      when: runner_dir.stat.exists
+      failed_when: false
+      ignore_errors: true
+
+    - name: Uninstall GitHub Actions runner service
+      ansible.builtin.command:
+        cmd: /home/ubuntu/actions-runner/svc.sh uninstall
+      when: runner_dir.stat.exists
+      become: true
+      failed_when: false
+      ignore_errors: true
+
+    - name: Display teardown completion message
+      ansible.builtin.debug:
+        msg: "VM teardown completed. You can now run 'terraform destroy' to remove the VM."

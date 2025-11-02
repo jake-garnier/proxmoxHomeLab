@@ -22,7 +22,7 @@ timezone: "America/New_York"
 # SSH configuration
 ssh_port: 22
 disable_root_login: true
-disable_password_authentication: true
+disable_password_authentication: false  # Keep password auth enabled for homelab
 
 # Firewall ports to allow
 firewall_allowed_ports:
