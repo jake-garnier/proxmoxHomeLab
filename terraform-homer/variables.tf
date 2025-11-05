@@ -36,13 +36,13 @@ variable "vm_cores" {
 variable "vm_memory" {
   description = "RAM in MB"
   type        = number
-  default     = 4096
+  default     = 2048  # Homer is lightweight, 2GB is enough
 }
 
 variable "disk_size" {
   description = "Disk size (e.g., 32G)"
   type        = string
-  default     = "40G"
+  default     = "20G"  # Homer doesn't need much disk space
 }
 
 variable "storage_pool" {
@@ -73,7 +73,7 @@ variable "use_dhcp" {
 variable "static_ip" {
   description = "Static IP address (only used if use_dhcp = false)"
   type        = string
-  default     = "10.0.0.200"
+  default     = "10.0.0.100"
 }
 
 variable "ip_cidr" {
@@ -85,7 +85,7 @@ variable "ip_cidr" {
 variable "gateway" {
   description = "Network gateway"
   type        = string
-  default     = "10.0.0.254"
+  default     = "10.0.0.1"
 }
 
 variable "nameserver" {

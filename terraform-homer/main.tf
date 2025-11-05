@@ -10,13 +10,14 @@ terraform {
 
 provider "proxmox" {
   endpoint = var.proxmox_api_url
-  api_token = "${var.proxmox_user}=${var.proxmox_password}"
+  username = var.proxmox_user
+  password = var.proxmox_password
   insecure = var.proxmox_tls_insecure
 }
 
-resource "proxmox_virtual_environment_vm" "calisthenics_host" {
+resource "proxmox_virtual_environment_vm" "homer_host" {
   depends_on = []
-  name        = "calisthenics-host"
+  name        = "homer-host"
   node_name   = var.proxmox_node
 
   clone {
@@ -76,16 +77,16 @@ resource "proxmox_virtual_environment_vm" "calisthenics_host" {
 }
 
 output "vm_ip_address" {
-  value = try(proxmox_virtual_environment_vm.calisthenics_host.ipv4_addresses[1][0], "IP not available yet")
-  description = "IP address of calisthenics VM"
+  value = try(proxmox_virtual_environment_vm.homer_host.ipv4_addresses[1][0], "IP not available yet")
+  description = "IP address of Homer VM"
 }
 
 output "vm_id" {
-  value = proxmox_virtual_environment_vm.calisthenics_host.vm_id
+  value = proxmox_virtual_environment_vm.homer_host.vm_id
   description = "VM ID in Proxmox"
 }
 
 output "vm_name" {
-  value = proxmox_virtual_environment_vm.calisthenics_host.name
+  value = proxmox_virtual_environment_vm.homer_host.name
   description = "VM name"
 }

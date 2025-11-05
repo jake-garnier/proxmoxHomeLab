@@ -35,6 +35,14 @@ terraform-vaultwarden/terraform.tfvars
 terraform-vaultwarden/*.tfvars
 terraform-vaultwarden/crash.log
 terraform-vaultwarden/*.backup
+terraform-homer/.terraform/
+terraform-homer/.terraform.lock.hcl
+terraform-homer/terraform.tfstate
+terraform-homer/terraform.tfstate.*
+terraform-homer/terraform.tfvars
+terraform-homer/*.tfvars
+terraform-homer/crash.log
+terraform-homer/*.backup
 
 # Ansible
 ansible/*.retry
