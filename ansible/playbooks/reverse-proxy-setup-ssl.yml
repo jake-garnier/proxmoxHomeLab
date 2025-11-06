@@ -4,11 +4,16 @@
   become: yes
 
   vars:
-    certbot_email: "your-email@example.com"
+    certbot_email: "you@example.com"
     ssl_domains:
       - "{{ domain_name }}"
       - "www.{{ domain_name }}"
       - "flask.{{ domain_name }}"
+      - "homer.{{ domain_name }}"
+      - "obsidian.{{ domain_name }}"
+      - "calibre.{{ domain_name }}"
+      - "dwscrapper.{{ domain_name }}"
+      - "vaultwarden.{{ domain_name }}"
 
   tasks:
     - name: Ensure certbot is installed
