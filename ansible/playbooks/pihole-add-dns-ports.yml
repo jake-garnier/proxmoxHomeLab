@@ -1,0 +1,28 @@
+---
+# Add DNS ports for Pi-hole
+- name: Configure Pi-hole DNS Ports
+  hosts: pihole_hosts
+  become: true
+  gather_facts: false
+
+  tasks:
+    - name: Allow DNS TCP port
+      community.general.ufw:
+        rule: allow
+        port: "53"
+        proto: tcp
+
+    - name: Allow DNS UDP port
+      community.general.ufw:
+        rule: allow
+        port: "53"
+        proto: udp
+
+    - name: Show firewall status
+      ansible.builtin.command: ufw status
+      register: ufw_status
+      changed_when: false
+
+    - name: Display firewall status
+      ansible.builtin.debug:
+        msg: "{{ ufw_status.stdout_lines }}"

@@ -1,0 +1,30 @@
+# Proxmox Connection
+proxmox_api_url       = "https://YOUR_PROXMOX_IP:8006/api2/json"
+proxmox_user          = "root@pam!terraform-token"
+proxmox_password      = "YOUR_PROXMOX_API_TOKEN"
+proxmox_tls_insecure  = true
+proxmox_node          = "pve"
+
+# VM Configuration for Obsidian
+vm_cores              = 4
+vm_memory             = 8192  # 8GB RAM for Obsidian with sync
+disk_size             = "60G"
+storage_pool          = "local-lvm"
+
+# Network Configuration
+network_bridge        = "vmbr0"
+vlan_tag              = ""  # Leave empty for no VLAN
+
+# DHCP (recommended for homelab)
+use_dhcp              = true
+
+# Static IP (if use_dhcp = false, uncomment and set)
+# static_ip             = "10.0.1.X"
+# ip_cidr               = 24
+gateway               = "10.0.0.254"
+nameserver            = "8.8.8.8"
+
+# Cloud-init Configuration
+ssh_public_key        = "YOUR_SSH_PUBLIC_KEY"
+vm_user               = "ubuntu"
+vm_password           = "YOUR_VM_PASSWORD"

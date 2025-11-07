@@ -1,0 +1,24 @@
+# Proxmox Configuration
+# Copy this file to terraform.tfvars and update with your values
+
+proxmox_api_url = "https://your-proxmox-host:8006/api2/json"
+proxmox_user    = "root@pam"
+proxmox_password = "your-password"
+proxmox_node    = "your-node-name"
+
+# VM Configuration
+vm_cores   = 2
+vm_memory  = 2048
+disk_size  = "20G"
+storage_pool = "local-lvm"
+
+# Network Configuration - IMPORTANT: Pi-hole needs static IP
+use_dhcp   = false
+static_ip  = "10.0.0.222"  # Change to your desired Pi-hole IP
+ip_cidr    = 24
+gateway    = "10.0.0.1"
+nameserver = "8.8.8.8"
+
+# SSH Configuration
+ssh_public_key = "ssh-rsa AAAAB3NzaC1yc2E... your-ssh-public-key"
+vm_password    = "your-vm-password"
