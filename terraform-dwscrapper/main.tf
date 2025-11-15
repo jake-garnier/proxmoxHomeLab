@@ -19,6 +19,10 @@ resource "proxmox_virtual_environment_vm" "dwscrapper_host" {
   name        = "dwscrapper-host"
   node_name   = var.proxmox_node
 
+  # UEFI BIOS configuration for GPU passthrough
+  bios = "ovmf"
+  machine = "q35"
+
   clone {
     vm_id = 9000  # Template ID
   }
@@ -36,12 +40,30 @@ resource "proxmox_virtual_environment_vm" "dwscrapper_host" {
     dedicated = var.vm_memory
   }
 
+  # EFI disk required for UEFI boot
+  efi_disk {
+    datastore_id = var.storage_pool
+    file_format  = "raw"
+    type         = "4m"
+  }
+
   disk {
     datastore_id = var.storage_pool
     size         = parseint(replace(var.disk_size, "G", ""), 10)
     interface    = "scsi0"
     iothread     = true
   }
+
+  # GPU passthrough configuration (NVIDIA RTX 2080 Ti)
+  # Note: hostpci requires root privileges or mapped devices
+  # We'll configure this manually after VM creation via SSH
+  # hostpci {
+  #   device  = "hostpci0"
+  #   id      = "0000:01:00"
+  #   pcie    = true
+  #   rombar  = true
+  #   xvga    = false
+  # }
 
   network_device {
     bridge = var.network_bridge
