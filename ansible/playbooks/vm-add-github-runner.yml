@@ -4,7 +4,7 @@
 # Each runner needs its own directory and registration
 
 - name: Add Additional GitHub Actions Runner
-  hosts: docker_hosts,portfolio_hosts,reverse_proxy_hosts,obsidian_hosts,calibre_hosts,vaultwarden_hosts,dwscrapper_hosts,homer_hosts,captions_hosts
+  hosts: docker_hosts,portfolio_hosts,reverse_proxy_hosts,obsidian_hosts,calibre_hosts,vaultwarden_hosts,dwscrapper_hosts,homer_hosts,captions_hosts,website_hosts,youtube_hosts,comodities_hosts
   become: true
   gather_facts: true
 

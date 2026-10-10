@@ -2,6 +2,16 @@
 .secrets
 secrets.tfvars
 
+# terraform-youtube (keep secret-bearing tfvars + state local; commit the .example)
+terraform-youtube/.terraform/
+terraform-youtube/.terraform.lock.hcl
+terraform-youtube/terraform.tfstate
+terraform-youtube/terraform.tfstate.*
+terraform-youtube/*.tfvars
+!terraform-youtube/terraform.tfvars.example
+terraform-youtube/crash.log
+terraform-youtube/*.backup
+
 # Terraform
 terraform/.terraform/
 terraform/.terraform.lock.hcl
@@ -43,6 +53,22 @@ terraform-homer/terraform.tfvars
 terraform-homer/*.tfvars
 terraform-homer/crash.log
 terraform-homer/*.backup
+terraform-llm/.terraform/
+terraform-llm/.terraform.lock.hcl
+terraform-llm/terraform.tfstate
+terraform-llm/terraform.tfstate.*
+terraform-llm/terraform.tfvars
+terraform-llm/*.tfvars
+terraform-llm/crash.log
+terraform-llm/*.backup
+terraform-moonlight/.terraform/
+terraform-moonlight/.terraform.lock.hcl
+terraform-moonlight/terraform.tfstate
+terraform-moonlight/terraform.tfstate.*
+terraform-moonlight/terraform.tfvars
+terraform-moonlight/*.tfvars
+terraform-moonlight/crash.log
+terraform-moonlight/*.backup
 
 # Ansible
 ansible/*.retry
@@ -81,3 +107,28 @@ Thumbs.db
 # Logs
 *.log
 .worktrees
+
+# Private infrastructure configs
+# Obscured names for security
+terraform-anon*/
+terraform-a*/
+tf-priv*/
+infra-*/
+deploy-*/
+
+# Ansible private playbooks
+ansible/playbooks/*-priv*.yml
+ansible/playbooks/*-anon*.yml
+ansible/playbooks/vm-setup-anon*.yml
+
+# Sensitive inventory entries
+ansible/inventory/*-priv*.yml
+ansible/inventory/private/
+terraform-comodities/.terraform/
+terraform-comodities/.terraform.lock.hcl
+terraform-comodities/terraform.tfstate
+terraform-comodities/terraform.tfstate.*
+terraform-comodities/*.tfvars
+!terraform-comodities/terraform.tfvars.example
+terraform-comodities/crash.log
+terraform-comodities/*.backup
