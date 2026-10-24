@@ -10,7 +10,7 @@ proxmox_node          = "pve"
 
 # VM configuration
 vm_cores    = 4
-vm_memory   = 8192
+vm_memory   = 16384  # claude sessions + chromium renders + docker; 8GB OOMed under load
 disk_size   = "60G"  # products, chromium + playwright browsers, PDF exports
 storage_pool = "local-lvm"
 
