@@ -1,0 +1,28 @@
+# Copy to terraform.tfvars and fill in. The real tfvars (with the VM password
+# and SSH key) stays local per the .gitignore, like terraform-homer/-llm/-moonlight.
+
+# Proxmox connection (Tailscale IP - works from anywhere on the tailnet)
+proxmox_api_url       = "https://100.64.0.10:8006/api2/json"
+proxmox_user          = "root@pam"
+proxmox_password      = "CHANGE_ME"
+proxmox_tls_insecure  = true
+proxmox_node          = "pve"
+
+# VM configuration
+vm_cores    = 4
+vm_memory   = 8192
+disk_size   = "60G"  # products, chromium + playwright browsers, PDF exports
+storage_pool = "local-lvm"
+
+# Network configuration
+network_bridge = "vmbr0"
+vlan_tag       = ""
+use_dhcp       = false
+static_ip      = "10.0.0.243"
+gateway        = "10.0.0.1"
+nameserver     = "8.8.8.8"
+
+# Cloud-init configuration
+vm_user         = "ubuntu"
+vm_password     = "CHANGE_ME"
+ssh_public_key  = "ssh-rsa AAAA... user@example.com"
