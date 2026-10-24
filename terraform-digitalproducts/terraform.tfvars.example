@@ -18,7 +18,7 @@ storage_pool = "local-lvm"
 network_bridge = "vmbr0"
 vlan_tag       = ""
 use_dhcp       = false
-static_ip      = "10.0.0.243"
+static_ip      = "10.0.0.244"
 gateway        = "10.0.0.1"
 nameserver     = "8.8.8.8"
 
