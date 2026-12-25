@@ -1,0 +1,30 @@
+# Copy to terraform.tfvars and fill in from proxmox/.secrets (do NOT commit the real file).
+#   cd terraform-youtube && cp terraform.tfvars.example terraform.tfvars
+# Then `source ../.secrets` still sets the shell env; values below are what
+# Terraform actually reads.
+
+# ── Proxmox connection (match proxmox/.secrets) ───────────
+proxmox_api_url      = "https://10.0.0.50:8006/api2/json"  # or Tailscale IP for remote
+proxmox_user         = "root@pam"
+proxmox_password     = "REDACTED"                # PROXMOX_PASSWORD
+proxmox_tls_insecure = true
+proxmox_node         = "pve"
+
+# ── VM sizing (CPU-only video compilation) ────────────────
+vm_cores     = 8
+vm_memory    = 16384    # 16GB
+disk_size    = "150G"   # thin pool — verify headroom before apply (see variables.tf note)
+storage_pool = "local-lvm"
+
+# ── Network ───────────────────────────────────────────────
+network_bridge = "vmbr0"
+vlan_tag       = ""
+use_dhcp       = false
+static_ip      = "10.0.0.226"
+gateway        = "10.0.0.1"
+nameserver     = "8.8.8.8"
+
+# ── Cloud-init ────────────────────────────────────────────
+vm_user        = "ubuntu"
+vm_password    = "REDACTED"   # VM_PASSWORD (keep password auth on — SSH keys are flaky via cloud-init)
+ssh_public_key = "REDACTED"   # SSH_PUBLIC_KEY (ssh-rsa AAAA...)
