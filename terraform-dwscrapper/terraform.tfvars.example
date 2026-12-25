@@ -21,7 +21,7 @@ use_dhcp              = true
 # Static IP (if use_dhcp = false, uncomment and set)
 # static_ip             = "10.0.1.X"
 # ip_cidr               = 24
-gateway               = "10.0.0.254"
+gateway               = "10.0.0.1"
 nameserver            = "8.8.8.8"
 
 # Cloud-init Configuration
