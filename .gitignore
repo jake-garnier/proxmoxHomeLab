@@ -1,134 +1,35 @@
+# Terraform
+*.tfvars
+*.tfvars.json
+*.tfstate
+*.tfstate.*
+*.tfplan
+tfplan
+plan.out
+crash*.log
+.terraform/
+
+# Ansible: only the example inventory is public
+ansible/inventory/*
+!ansible/inventory/hosts.example.yml
+ansible/host_vars/
+*.retry
+
+# Filled-in copy holds a Tailscale key
+exit-node/*.y*ml
+
 # Secrets
 .secrets
-secrets.tfvars
-
-# terraform-youtube (keep secret-bearing tfvars + state local; commit the .example)
-terraform-youtube/.terraform/
-terraform-youtube/.terraform.lock.hcl
-terraform-youtube/terraform.tfstate
-terraform-youtube/terraform.tfstate.*
-terraform-youtube/*.tfvars
-!terraform-youtube/terraform.tfvars.example
-terraform-youtube/crash.log
-terraform-youtube/*.backup
-
-# Terraform
-terraform/.terraform/
-terraform/.terraform.lock.hcl
-terraform/terraform.tfstate
-terraform/terraform.tfstate.*
-terraform/terraform.tfvars
-terraform/*.tfvars
-terraform/crash.log
-terraform/*.backup
-terraform-portfolio/.terraform/
-terraform-portfolio/.terraform.lock.hcl
-terraform-portfolio/terraform.tfstate
-terraform-portfolio/terraform.tfstate.*
-terraform-portfolio/terraform.tfvars
-terraform-portfolio/*.tfvars
-terraform-portfolio/crash.log
-terraform-portfolio/*.backup
-terraform-reverse-proxy/.terraform/
-terraform-reverse-proxy/.terraform.lock.hcl
-terraform-reverse-proxy/terraform.tfstate
-terraform-reverse-proxy/terraform.tfstate.*
-terraform-reverse-proxy/terraform.tfvars
-terraform-reverse-proxy/*.tfvars
-terraform-reverse-proxy/crash.log
-terraform-reverse-proxy/*.backup
-terraform-vaultwarden/.terraform/
-terraform-vaultwarden/.terraform.lock.hcl
-terraform-vaultwarden/terraform.tfstate
-terraform-vaultwarden/terraform.tfstate.*
-terraform-vaultwarden/terraform.tfvars
-terraform-vaultwarden/*.tfvars
-terraform-vaultwarden/crash.log
-terraform-vaultwarden/*.backup
-terraform-homer/.terraform/
-terraform-homer/.terraform.lock.hcl
-terraform-homer/terraform.tfstate
-terraform-homer/terraform.tfstate.*
-terraform-homer/terraform.tfvars
-terraform-homer/*.tfvars
-terraform-homer/crash.log
-terraform-homer/*.backup
-terraform-llm/.terraform/
-terraform-llm/.terraform.lock.hcl
-terraform-llm/terraform.tfstate
-terraform-llm/terraform.tfstate.*
-terraform-llm/terraform.tfvars
-terraform-llm/*.tfvars
-terraform-llm/crash.log
-terraform-llm/*.backup
-terraform-moonlight/.terraform/
-terraform-moonlight/.terraform.lock.hcl
-terraform-moonlight/terraform.tfstate
-terraform-moonlight/terraform.tfstate.*
-terraform-moonlight/terraform.tfvars
-terraform-moonlight/*.tfvars
-terraform-moonlight/crash.log
-terraform-moonlight/*.backup
-
-# Ansible
-ansible/*.retry
-ansible/.vault_pass
-ansible/group_vars/vault.yml
-ansible/host_vars/vault.yml
-/tmp/ansible_facts/
-
-# SSH Keys
-*.pem
-*.key
-id_rsa
-id_rsa.pub
-
-# Environment files
+.vault_pass*
+.envrc
 .env
 .env.*
 !.env.example
+*.pem
+*.key
+id_rsa*
+id_ed25519*
 
-# OS
+# Builds
+agent/homelab-agent*
 .DS_Store
-Thumbs.db
-*.swp
-*.swo
-*~
-
-# IDE
-.vscode/
-.idea/
-*.iml
-
-# Documentation
-*.md
-!README.md
-
-# Logs
-*.log
-.worktrees
-
-# Private infrastructure configs
-# Obscured names for security
-terraform-anon*/
-terraform-a*/
-tf-priv*/
-infra-*/
-deploy-*/
-
-# Ansible private playbooks
-ansible/playbooks/*-priv*.yml
-ansible/playbooks/*-anon*.yml
-ansible/playbooks/vm-setup-anon*.yml
-
-# Sensitive inventory entries
-ansible/inventory/*-priv*.yml
-ansible/inventory/private/
-terraform-comodities/.terraform/
-terraform-comodities/.terraform.lock.hcl
-terraform-comodities/terraform.tfstate
-terraform-comodities/terraform.tfstate.*
-terraform-comodities/*.tfvars
-!terraform-comodities/terraform.tfvars.example
-terraform-comodities/crash.log
-terraform-comodities/*.backup
