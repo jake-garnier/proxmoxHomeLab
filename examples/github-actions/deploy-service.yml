@@ -1,0 +1,27 @@
+# Runs on the service's own VM. For private repositories only: on a public one,
+# a pull request could run code on your VM.
+name: Deploy service
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: self-hosted
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build and start
+        run: docker compose up -d --build --remove-orphans
+
+      - name: Check that the service answers
+        run: curl -fsS --retry 15 --retry-delay 2 --retry-all-errors http://localhost:8080
+
+      - name: Show container status
+        if: always()
+        run: docker compose ps

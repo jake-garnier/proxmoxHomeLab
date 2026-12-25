@@ -1,0 +1,104 @@
+#cloud-config
+# Debian 12 VM that acts as a Tailscale exit node for traffic with very many
+# connections, so a home router only has to track one tunnel.
+#
+# Copy to cloud-init.yaml (gitignored) and replace TAILSCALE_AUTH_KEY_PLACEHOLDER.
+# Use a one-time, pre-approved key tagged tag:exit: cloud-init and the cloud
+# provider both keep a copy of this file, and a used one-time key is worthless.
+
+package_update: true
+package_upgrade: false  # keeps the first boot short; unattended-upgrades follows up
+
+packages:
+  - ufw
+  - vnstat
+  - iperf3
+  - curl
+  - htop
+  - tcpdump
+  - jq
+  - rsync
+  - unattended-upgrades
+
+write_files:
+  - path: /etc/modules-load.d/nf_conntrack.conf
+    permissions: '0644'
+    content: |
+      nf_conntrack
+
+  - path: /etc/sysctl.d/99-exit-node.conf
+    permissions: '0644'
+    content: |
+      # IP forwarding required for Tailscale exit node
+      net.ipv4.ip_forward = 1
+      net.ipv6.conf.all.forwarding = 1
+
+      # Larger conntrack table for bursts of short-lived flows
+      net.netfilter.nf_conntrack_max = 524288
+
+      # Forget closed connections sooner (default 120 seconds)
+      net.netfilter.nf_conntrack_tcp_timeout_time_wait = 30
+
+      # Larger socket buffers for bursty traffic
+      net.core.rmem_max = 16777216
+      net.core.wmem_max = 16777216
+
+  # Named so that sshd reads it before any other drop-in: the first value wins
+  - path: /etc/ssh/sshd_config.d/00-hardening.conf
+    permissions: '0644'
+    content: |
+      PasswordAuthentication no
+      KbdInteractiveAuthentication no
+      PermitRootLogin prohibit-password
+
+  - path: /etc/apt/apt.conf.d/20auto-upgrades
+    permissions: '0644'
+    content: |
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "1";
+
+  - path: /root/tailscale-auth-key
+    permissions: '0600'
+    content: TAILSCALE_AUTH_KEY_PLACEHOLDER
+
+  - path: /usr/local/bin/exit-traffic.sh
+    permissions: '0755'
+    content: |
+      #!/bin/bash
+      # Prints today's and this month's traffic on the public interface as JSON
+      set -euo pipefail
+      iface=$(ip -o route get 1.1.1.1 | sed -n 's/.* dev \([^ ]*\).*/\1/p')
+      vnstat -i "$iface" --json | jq -c '.interfaces[0].traffic | {
+        rx_today: (.day[-1].rx // 0),
+        tx_today: (.day[-1].tx // 0),
+        rx_month: (.month[-1].rx // 0),
+        tx_month: (.month[-1].tx // 0),
+        timestamp: now
+      }'
+
+runcmd:
+  # Load nf_conntrack first, or its sysctl does not exist yet
+  - modprobe nf_conntrack
+  - sysctl --system
+
+  - systemctl restart ssh
+
+  # Deny all inbound except SSH and Tailscale. SSH is key-only and is the way
+  # back in if Tailscale breaks. Drop the rule if your provider has a console.
+  - ufw default deny incoming
+  - ufw default allow outgoing
+  - ufw allow 22/tcp
+  - ufw allow in on tailscale0
+  - ufw allow 41641/udp comment 'Tailscale WireGuard'
+  - ufw --force enable
+
+  - systemctl enable --now vnstat unattended-upgrades
+
+  # Tailscale remembers this login, so the key is only needed once. If this
+  # fails, the key stays, so the command can be run again.
+  - curl -fsSL https://tailscale.com/install.sh | sh
+  - systemctl enable --now tailscaled
+  - >-
+    tailscale up --auth-key=file:/root/tailscale-auth-key --advertise-exit-node
+    --advertise-tags=tag:exit --hostname=exit-node-1 --ssh
+    && rm /root/tailscale-auth-key

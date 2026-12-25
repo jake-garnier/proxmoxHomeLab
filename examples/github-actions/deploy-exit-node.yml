@@ -1,0 +1,41 @@
+# Ships traffic-server to every exit node over Tailscale SSH.
+#
+# The runner has to be on the same tailnet, and the tailnet policy has to let it
+# SSH to tag:exit as root. No SSH keys are stored in CI. For private repositories
+# only: on a public one, a pull request could run code on your runner.
+name: Deploy exit nodes
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'exit-node/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: self-hosted
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [exit-node-1] # add more nodes here
+    env:
+      NODE: root@${{ matrix.node }}
+      # Trusts a node's host key the first time and rejects it if it changes.
+      # After rebuilding a node, remove the old key: ssh-keygen -R exit-node-1
+      SSH: ssh -o StrictHostKeyChecking=accept-new -o BatchMode=yes -o ConnectTimeout=10
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Sync files
+        run: |
+          rsync -av --no-owner --no-group -e "$SSH" exit-node/traffic-server.py "$NODE:/opt/traffic-server.py"
+          rsync -av --no-owner --no-group -e "$SSH" exit-node/traffic-server.service "$NODE:/etc/systemd/system/traffic-server.service"
+
+      - name: Restart and check health
+        run: |
+          $SSH "$NODE" 'systemctl daemon-reload && systemctl enable traffic-server && systemctl restart traffic-server'
+          $SSH "$NODE" 'curl -fsS --retry 10 --retry-delay 1 --retry-connrefused "http://$(tailscale ip -4):9090/health"'
