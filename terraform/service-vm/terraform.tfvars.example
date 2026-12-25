@@ -1,0 +1,12 @@
+# Copy to terraform.tfvars (gitignored) and fill in.
+# Pass the password as TF_VAR_proxmox_password instead of writing it here.
+proxmox_api_url = "https://proxmox.example.internal:8006"
+proxmox_user    = "terraform@pve"
+proxmox_node    = "pve"
+# proxmox_tls_insecure = true # for a self-signed certificate
+ssh_public_key  = "ssh-ed25519 AAAA... you@example.com"
+
+vm_name   = "service-1"
+use_dhcp  = false
+static_ip = "10.0.0.50"
+gateway   = "10.0.0.1"
