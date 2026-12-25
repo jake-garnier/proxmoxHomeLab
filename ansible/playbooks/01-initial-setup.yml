@@ -1,0 +1,141 @@
+---
+# Initial server setup and hardening
+# Run this playbook first after creating VMs with Terraform
+
+- name: Initial Server Setup
+  hosts: docker_hosts
+  become: true
+  gather_facts: true
+
+  tasks:
+    - name: Update apt cache
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Upgrade all packages
+      ansible.builtin.apt:
+        upgrade: dist
+        autoremove: true
+        autoclean: true
+
+    - name: Install essential system packages
+      ansible.builtin.apt:
+        name: "{{ system_packages }}"
+        state: present
+
+    - name: Set timezone
+      community.general.timezone:
+        name: "{{ timezone }}"
+
+    - name: Configure UFW firewall
+      block:
+        - name: Allow SSH
+          community.general.ufw:
+            rule: allow
+            port: "22"
+            proto: tcp
+
+        - name: Allow configured ports
+          community.general.ufw:
+            rule: allow
+            port: "{{ item.split('/')[0] }}"
+            proto: "{{ item.split('/')[1] }}"
+          loop: "{{ firewall_allowed_ports }}"
+
+        - name: Enable UFW
+          community.general.ufw:
+            state: enabled
+            policy: deny
+
+    - name: Configure SSH hardening
+      block:
+        - name: Look for an authorized SSH key
+          ansible.builtin.stat:
+            path: "/home/{{ ansible_user }}/.ssh/authorized_keys"
+          register: authorized_keys
+
+        - name: Refuse to turn off passwords without a key to log in with
+          ansible.builtin.assert:
+            that: authorized_keys.stat.exists and authorized_keys.stat.size > 0
+            fail_msg: "{{ ansible_user }} has no authorized SSH key, so this would lock you out."
+          when: disable_password_authentication | bool
+
+        # sshd keeps the first value it reads. The drop-in directory is read
+        # before the main file, and cloud-init may leave a drop-in there that
+        # turns passwords on, so this file has to sort first.
+        - name: Write SSH hardening config
+          ansible.builtin.copy:
+            dest: /etc/ssh/sshd_config.d/00-hardening.conf
+            content: |
+              PermitRootLogin {{ 'no' if disable_root_login | bool else 'prohibit-password' }}
+              PasswordAuthentication {{ 'no' if disable_password_authentication | bool else 'yes' }}
+              KbdInteractiveAuthentication no
+            owner: root
+            group: root
+            mode: '0644'
+          notify: Restart ssh
+
+        # On Ubuntu 24.04 systemd starts sshd on demand, so this may not exist yet
+        - name: Make sure the directory sshd needs exists
+          ansible.builtin.file:
+            path: /run/sshd
+            state: directory
+            owner: root
+            group: root
+            mode: '0755'
+
+        - name: Read the settings sshd will actually use
+          ansible.builtin.command: sshd -T
+          register: sshd_settings
+          changed_when: false
+
+        - name: Check that the hardening took effect
+          ansible.builtin.assert:
+            that:
+              - not (disable_root_login | bool) or 'permitrootlogin no' in sshd_settings.stdout_lines
+              - not (disable_password_authentication | bool) or 'passwordauthentication no' in sshd_settings.stdout_lines
+            fail_msg: Another file in /etc/ssh overrides 00-hardening.conf
+
+    - name: Configure fail2ban
+      block:
+        - name: Create fail2ban local config
+          ansible.builtin.copy:
+            dest: /etc/fail2ban/jail.local
+            content: |
+              [DEFAULT]
+              bantime = 3600
+              findtime = 600
+              maxretry = 5
+
+              [sshd]
+              enabled = true
+            mode: '0644'
+          notify: Restart fail2ban
+
+    - name: Create directory for apps
+      ansible.builtin.file:
+        path: "{{ apps_base_directory }}"
+        state: directory
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+        mode: '0755'
+
+    - name: Create directory for logs
+      ansible.builtin.file:
+        path: "{{ logs_directory }}"
+        state: directory
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+        mode: '0755'
+
+  handlers:
+    - name: Restart ssh
+      ansible.builtin.service:
+        name: ssh
+        state: restarted
+
+    - name: Restart fail2ban
+      ansible.builtin.service:
+        name: fail2ban
+        state: restarted

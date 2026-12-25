@@ -1,0 +1,12 @@
+---
+# Variables specific to Docker hosts
+
+docker_daemon_config:
+  log-driver: "json-file"
+  log-opts:
+    max-size: "10m"
+    max-file: "3"
+  storage-driver: "overlay2"
+
+apps_base_directory: "/home/{{ ansible_user }}/apps"
+logs_directory: "/var/log/apps"

@@ -3,12 +3,9 @@
 # This playbook installs Docker CE and Docker Compose on Ubuntu
 
 - name: Install Docker
-  hosts: docker_hosts,portfolio_hosts,reverse_proxy_hosts,obsidian_hosts,calibre_hosts,vaultwarden_hosts,dwscrapper_hosts,homer_hosts,captions_hosts,website_hosts,youtube_hosts,comodities_hosts,digitalproducts_hosts
+  hosts: docker_hosts
   become: true
   gather_facts: true
-  vars_files:
-    - ../group_vars/all.yml
-    - ../group_vars/docker_hosts.yml
 
   tasks:
     - name: Remove old Docker versions
@@ -29,35 +26,33 @@
           - curl
           - gnupg
           - lsb-release
+          - python3-debian # used by deb822_repository
         state: present
-        update_cache: yes
+        update_cache: true
 
-    - name: Create directory for Docker GPG key
+    - name: Add Docker repository
+      ansible.builtin.deb822_repository:
+        name: docker
+        types: deb
+        uris: https://download.docker.com/linux/ubuntu
+        suites: "{{ ansible_facts.distribution_release }}"
+        components: stable
+        architectures: "{{ 'arm64' if ansible_facts.architecture == 'aarch64' else 'amd64' }}"
+        signed_by: https://download.docker.com/linux/ubuntu/gpg
+
+    # Written before Docker is installed, so it never starts with other settings
+    - name: Create Docker config directory
       ansible.builtin.file:
-        path: /etc/apt/keyrings
+        path: /etc/docker
         state: directory
         mode: '0755'
 
-    - name: Add Docker GPG key
-      ansible.builtin.apt_key:
-        url: https://download.docker.com/linux/ubuntu/gpg
-        keyring: /etc/apt/keyrings/docker.gpg
-        state: present
-
-    - name: Get Ubuntu release
-      ansible.builtin.command: lsb_release -cs
-      register: ubuntu_release
-      changed_when: false
-
-    - name: Add Docker repository
-      ansible.builtin.apt_repository:
-        repo: "deb [arch=amd64 signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/ubuntu {{ ubuntu_release.stdout }} stable"
-        state: present
-        filename: docker
-
-    - name: Update apt cache after adding Docker repo
-      ansible.builtin.apt:
-        update_cache: yes
+    - name: Configure Docker daemon
+      ansible.builtin.copy:
+        content: "{{ docker_daemon_config | to_nice_json }}\n"
+        dest: /etc/docker/daemon.json
+        mode: '0644'
+      notify: Restart docker
 
     - name: Install Docker
       ansible.builtin.apt:
@@ -68,32 +63,29 @@
           - docker-buildx-plugin
           - docker-compose-plugin
         state: present
+        update_cache: true # the repository was only just added
 
     - name: Ensure Docker service is started and enabled
       ansible.builtin.service:
         name: docker
         state: started
-        enabled: yes
+        enabled: true
 
     - name: Add users to docker group
       ansible.builtin.user:
         name: "{{ item }}"
         groups: docker
-        append: yes
+        append: true
       loop: "{{ docker_users }}"
-
-    - name: Configure Docker daemon
-      ansible.builtin.copy:
-        content: "{{ docker_daemon_config | to_nice_json }}"
-        dest: /etc/docker/daemon.json
-        mode: '0644'
-      notify: restart docker
 
     - name: Create docker-compose symlink
       ansible.builtin.file:
         src: /usr/libexec/docker/cli-plugins/docker-compose
         dest: /usr/local/bin/docker-compose
         state: link
+
+    - name: Apply config changes before checking that Docker works
+      ansible.builtin.meta: flush_handlers
 
     - name: Verify Docker installation
       ansible.builtin.command: docker --version
@@ -115,16 +107,10 @@
 
     - name: Test Docker with hello-world
       ansible.builtin.command: docker run --rm hello-world
-      register: docker_test
       changed_when: false
 
-    - name: Docker test result
-      ansible.builtin.debug:
-        msg: "Docker is working correctly!"
-      when: docker_test.rc == 0
-
   handlers:
-    - name: restart docker
+    - name: Restart docker
       ansible.builtin.service:
         name: docker
         state: restarted

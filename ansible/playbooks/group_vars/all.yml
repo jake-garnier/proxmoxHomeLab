@@ -1,0 +1,30 @@
+---
+# Defaults for all hosts. To change one for a single VM, set it under that host
+# in the inventory.
+
+system_packages:
+  - curl
+  - wget
+  - git
+  - vim
+  - htop
+  - net-tools
+  - ca-certificates
+  - gnupg
+  - lsb-release
+  - ufw
+  - fail2ban
+  - unzip
+
+timezone: "Etc/UTC"
+
+disable_root_login: true
+disable_password_authentication: true
+
+# Open ports besides SSH. Docker writes its own firewall rules, so a port that
+# a container publishes is reachable even if it is not listed here. Publish on
+# 127.0.0.1 to keep one private.
+firewall_allowed_ports:
+  - "80/tcp"    # HTTP
+  - "443/tcp"   # HTTPS
+  - "8080/tcp"  # Example app

@@ -1,0 +1,133 @@
+---
+# Add a self-hosted GitHub Actions runner to one VM.
+# Each runner gets its own directory, so a VM can have several.
+#
+# Only use this with private repositories. Anyone who can open a pull request
+# on a public repository could run code on the VM, and the runner user is in
+# the docker group, which is equivalent to root.
+
+- name: Add GitHub Actions runner
+  hosts: docker_hosts
+  become: true
+  gather_facts: true
+
+  vars_prompt:
+    - name: github_runner_token
+      prompt: "Runner registration token (expires after 1 hour)"
+      private: true
+    - name: github_repo_name
+      prompt: "GitHub repository (owner/repo)"
+      private: false
+    - name: runner_name
+      prompt: "Runner name (e.g. service-1-runner)"
+      private: false
+
+  vars:
+    # GitHub refuses to register old runners, so raise this now and then.
+    # Checksums are listed on https://github.com/actions/runner/releases
+    runner_version: "2.339.1"
+    runner_builds:
+      x86_64:
+        arch: x64
+        checksum: "sha256:54f810059f43463d2caf9d57fec2fc04fab8f57fd207c6d77be57ff7f07ba11f"
+      aarch64:
+        arch: arm64
+        checksum: "sha256:e281e58381a03c67a5f4387b0323ac57c879e24872a46e14570b1ef0690f49d0"
+    runner_build: "{{ runner_builds[ansible_facts.architecture] }}"
+    runner_archive: "actions-runner-linux-{{ runner_build.arch }}-{{ runner_version }}.tar.gz"
+    runner_user: "{{ ansible_user }}"
+    runner_home: "/home/{{ runner_user }}/actions-runner-{{ runner_name }}"
+    runner_labels: "self-hosted,linux,{{ runner_build.arch }},docker"
+
+  tasks:
+    - name: Check that only one host is selected
+      ansible.builtin.assert:
+        that: ansible_play_hosts_all | length == 1
+        fail_msg: A token and runner name are for one VM. Pick it with --limit.
+
+    # config.sh creates .runner when registration succeeds and svc.sh creates
+    # .service. Checking for those instead of the directory means a failed run
+    # can simply be repeated.
+    - name: Check whether the runner is already registered
+      ansible.builtin.stat:
+        path: "{{ runner_home }}/.runner"
+      register: runner_registered
+
+    - name: Create runner directory
+      ansible.builtin.file:
+        path: "{{ runner_home }}"
+        state: directory
+        owner: "{{ runner_user }}"
+        group: "{{ runner_user }}"
+        mode: '0755'
+
+    - name: Install the runner software
+      when: not runner_registered.stat.exists
+      block:
+        - name: Download runner
+          ansible.builtin.get_url:
+            url: "https://github.com/actions/runner/releases/download/v{{ runner_version }}/{{ runner_archive }}"
+            dest: "/var/tmp/{{ runner_archive }}"
+            checksum: "{{ runner_build.checksum }}"
+            mode: '0644'
+
+        - name: Extract runner
+          ansible.builtin.unarchive:
+            src: "/var/tmp/{{ runner_archive }}"
+            dest: "{{ runner_home }}"
+            remote_src: true
+            owner: "{{ runner_user }}"
+            group: "{{ runner_user }}"
+
+        - name: Install runner dependencies
+          ansible.builtin.command:
+            cmd: "{{ runner_home }}/bin/installdependencies.sh"
+          changed_when: true
+
+    # The token goes in through stdin. Command arguments are visible to every
+    # user on the VM, and Ansible puts "environment" values on a command line too.
+    - name: Register the runner
+      ansible.builtin.shell:
+        cmd: >-
+          read -r ACTIONS_RUNNER_INPUT_TOKEN && export ACTIONS_RUNNER_INPUT_TOKEN &&
+          ./config.sh --unattended --replace
+          --url {{ ('https://github.com/' ~ github_repo_name) | quote }}
+          --name {{ runner_name | quote }}
+          --labels {{ runner_labels | quote }}
+          --work {{ (runner_home ~ '/_work') | quote }}
+        stdin: "{{ github_runner_token }}"
+        chdir: "{{ runner_home }}"
+        creates: "{{ runner_home }}/.runner"
+      become: true
+      become_user: "{{ runner_user }}"
+      no_log: true
+      register: registration
+      failed_when: false
+
+    - name: Stop if registration failed
+      ansible.builtin.assert:
+        that: registration.rc == 0
+        fail_msg: >-
+          config.sh failed. Check the repository name, get a new token and run this again.
+          Details are in {{ runner_home }}/_diag on the VM.
+
+    - name: Install runner as systemd service
+      ansible.builtin.command:
+        cmd: "./svc.sh install {{ runner_user }}"
+        chdir: "{{ runner_home }}"
+        creates: "{{ runner_home }}/.service"
+
+    - name: Read the service name
+      ansible.builtin.slurp:
+        src: "{{ runner_home }}/.service"
+      register: runner_service
+
+    - name: Start the runner
+      ansible.builtin.systemd_service:
+        name: "{{ runner_service.content | b64decode | trim }}"
+        state: started
+        enabled: true
+
+    - name: Show where to find it
+      ansible.builtin.debug:
+        msg: "{{ runner_name }} should be listed at https://github.com/{{ github_repo_name }}/settings/actions/runners"

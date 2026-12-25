@@ -1,0 +1,12 @@
+---
+# Copy to hosts.yml (gitignored) and set your own addresses.
+docker_hosts:
+  hosts:
+    service-1:
+      ansible_host: 10.0.0.50
+    service-2:
+      ansible_host: 10.0.0.51
+  vars:
+    ansible_user: ubuntu
+    docker_users:
+      - ubuntu
